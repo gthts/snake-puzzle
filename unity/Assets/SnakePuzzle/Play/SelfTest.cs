@@ -1,0 +1,200 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using SnakePuzzle.Platform;
+using SnakePuzzle.Sim;
+using Grid = SnakePuzzle.Sim.Grid;
+using SnakePuzzle.View;
+using UnityEngine;
+
+namespace SnakePuzzle.Play
+{
+    /// <summary>
+    /// Automatischer Durchlauf mit Bildern (stumm, ohne Brille). Ein gedachter Stab rupft Wände über denselben Weg
+    /// wie ein echter. Schreibt selftest.txt und beendet das Programm.
+    /// </summary>
+    public sealed class SelfTest : MonoBehaviour
+    {
+        public GameApp App;
+        private string _folder;
+        private readonly List<string> _log = new List<string>();
+        private readonly List<string> _errors = new List<string>();
+
+        private void Start()
+        {
+            var args = Environment.GetCommandLineArgs();
+            _folder = args[Array.IndexOf(args, "-selftest") + 1];
+            Directory.CreateDirectory(_folder);
+            Application.logMessageReceived += (text, stack, type) =>
+            {
+                if (type == LogType.Exception || type == LogType.Error) _errors.Add(text + " " + stack);
+            };
+            StartCoroutine(Run());
+        }
+
+        private IEnumerator Shot(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            var texture = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(_folder, name + ".png"), texture.EncodeToPNG());
+            Destroy(texture);
+        }
+
+        private void Check(bool ok, string name) => _log.Add((ok ? "ok    " : "FEHLER ") + name);
+
+        private Pointer Hand => App.Pointers[3];
+
+        private void Aim(Vector3 point)
+        {
+            Hand.Active = true;
+            var from = new Vector3(point.x, 6f, point.z - 4f);
+            Hand.Ray = new Ray(from, (point - from).normalized);
+            Hand.Grip = from;
+        }
+
+        private void Press(float trigger, Buttons held = Buttons.None) => Hand.Feed(trigger, held, Vector2.zero);
+
+        private Vector3 Middle(int edge)
+        {
+            var e = App.View.Board.Puzzle.Grid.Edges[edge];
+            var p = (App.View.Root.TransformPoint(App.View.Local(e.A)) + App.View.Root.TransformPoint(App.View.Local(e.B))) / 2;
+            p.y = BoardView.AimHeight;
+            return p;
+        }
+
+        /// <summary>Zeigen, drücken, um <paramref name="pull"/> ziehen, loslassen.</summary>
+        private IEnumerator Pluck(int edge, float pull, string shot = null)
+        {
+            var at = Middle(edge);
+            Aim(at); Press(0); yield return null;
+            Press(1); yield return null;
+            Aim(at + new Vector3(pull, 0, pull * 0.3f)); Press(1); yield return null;
+            if (shot != null) { yield return null; yield return Shot(shot); }
+            Press(0); yield return null;
+            yield return null;
+        }
+
+        private IEnumerator Tap(Buttons key)
+        {
+            Press(0, key); yield return null;
+            Press(0); yield return null;
+        }
+
+        private IEnumerator Click(string label)
+        {
+            var panel = new[] { App.Screens.Menu, App.Screens.Pult, App.Screens.Pause, App.Screens.End }.First(p => p.Visible);
+            var button = panel.Buttons.First(b => b.Label.text == label);
+            var at = button.Node.position;
+            var from = App.Screen.transform.position;
+            Hand.Active = true;
+            Hand.Ray = new Ray(from, (at - from).normalized);
+            Press(0); yield return null;
+            Press(1); yield return null;
+            Press(0); yield return null;
+        }
+
+        private IEnumerator Run()
+        {
+            yield return new WaitForSeconds(2f);
+            yield return Shot("01-menue");
+
+            yield return Click(">");
+            Check(App.Shape == Shape.Cairo, "Feldform wechselt");
+            yield return new WaitForSeconds(0.6f);
+            yield return Shot("02-menue-fuenfecke");
+            yield return Click("Spielen");
+            Check(App.State == State.Playing, "Spielen startet");
+            yield return new WaitForSeconds(1.2f);
+            yield return Shot("03-spiel-fuenfecke");
+
+            var board = App.View.Board;
+            var solution = board.Puzzle.Solution;
+            var spare = Enumerable.Range(0, solution.Length).Where(e => !solution[e]).ToList();
+            var needed = Enumerable.Range(0, solution.Length).Where(e => solution[e]).ToList();
+
+            yield return Pluck(spare[0], 0.2f);
+            Check(!board.Removed[spare[0]], "kurzes Zupfen reißt nicht");
+            yield return Pluck(spare[0], 1.6f, "04-ziehen");
+            Check(board.Removed[spare[0]], "Ziehen reißt die Wand aus");
+            yield return Pluck(spare[0], 0f);
+            Check(!board.Removed[spare[0]], "Schemen antippen setzt sie wieder ein");
+
+            int clued = Enumerable.Range(0, board.Puzzle.Clues.Length).First(f => board.Puzzle.Clues[f] >= 2);
+            var around = board.Puzzle.Grid.Faces[clued].Edges;
+            int torn = 0;
+            foreach (int e in around.Take(around.Length - board.Puzzle.Clues[clued] + 1))
+            {
+                yield return Pluck(e, 1.6f);
+                torn++;
+            }
+            Check(board.TooFew(clued) && App.View.IsRed(clued), "zu wenige Wände: Zahl rot");
+            yield return new WaitForSeconds(1f);
+            yield return Shot("05-rote-zahl");
+            for (int i = 0; i < torn; i++) yield return Tap(Buttons.One);
+            Check(!board.TooFew(clued) && !App.View.IsRed(clued) && !board.Removed.Any(r => r), "Taste 1 nimmt alles zurück");
+            for (int i = 0; i < torn; i++) yield return Tap(Buttons.Two);
+            Check(board.TooFew(clued), "Taste 2 stellt wieder her");
+            while (board.CanUndo) yield return Tap(Buttons.One);
+
+            foreach (int e in spare.Take(12)) yield return Pluck(e, 1.6f);
+            yield return Tap(Buttons.X);
+            Check(App.View.SolutionShown, "X zeigt die Lösung");
+            yield return new WaitForSeconds(1f);
+            yield return Shot("06-loesung");
+            yield return Tap(Buttons.X);
+            Check(!App.View.SolutionShown, "X blendet sie wieder aus");
+
+            yield return Tap(Buttons.Menu);
+            Check(App.State == State.Paused, "Menütaste pausiert");
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot("07-pause");
+            yield return Click("Weiter");
+
+            foreach (int e in spare.Where(e => !board.Removed[e]).ToList())
+            {
+                if (App.State != State.Playing) break;
+                yield return Pluck(e, 1.6f);
+            }
+            Check(App.State == State.Winning && needed.All(e => !board.Removed[e]), "nur die Schlange übrig: gewonnen");
+            yield return new WaitForSeconds(4f);
+            yield return Shot("08-schlange-kommt");
+            yield return new WaitForSeconds(5f);
+            Check(App.State == State.Done && App.Snake != null, "Schild nach dem Schlangenfest");
+            yield return Shot("09-geschafft");
+            yield return Click("Nochmal");
+            Check(App.State == State.Playing && App.View.Board.Puzzle == board.Puzzle && !App.View.Board.Removed.Any(r => r), "Nochmal: gleiches Rätsel, volle Wände");
+            yield return Tap(Buttons.Menu);
+            yield return Click("Neues Puzzle");
+            Check(App.State == State.Playing && App.View.Board.Puzzle != board.Puzzle, "Neues Puzzle");
+            yield return Tap(Buttons.Menu);
+            yield return Click("Hauptmenü");
+            Check(App.State == State.Menu, "zurück ins Hauptmenü");
+
+            // Alle Formen und Größen samt Themen ansehen
+            yield return Click(">");
+            for (int size = 0; size < Grid.SizeCount; size++)
+                for (int shape = 0; shape < 2; shape++)
+                {
+                    while (App.State != State.Menu) yield return null;
+                    for (int i = 0; i < 8 && (int)App.Shape != shape; i++) App.ChangeShape(1);
+                    for (int i = 0; i < 8 && App.Size != size; i++) App.ChangeSize(1);
+                    App.StartGame();
+                    yield return new WaitForSeconds(1f);
+                    yield return Shot($"10-{(Shape)shape}-{size}-{App.ThemeIndex}");
+                    App.ToMenu();
+                }
+            yield return new WaitForSeconds(0.8f);
+            yield return Shot("11-menue-spaeter");
+
+            var expected = new[] { "rupf1", "rupf2", "rupf3", "zurueck", "greifen", "dehnen", "undo", "redo", "sieg", "schlange", "mampf", "ui_ok", "ui_wahl", "musik", "musik2", "musik3" };
+            var absent = expected.Where(n => !App.Sound.Has(n)).ToList();
+            Check(absent.Count == 0, "alle Klänge vorhanden " + string.Join(",", absent));
+            Check(_errors.Count == 0, "Keine Fehlermeldungen (" + _errors.Count + ")");
+            _log.AddRange(_errors.Distinct().Take(10));
+            File.WriteAllLines(Path.Combine(_folder, "selftest.txt"), _log);
+            Application.Quit();
+        }
+    }
+}

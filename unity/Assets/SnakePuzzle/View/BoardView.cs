@@ -1,0 +1,305 @@
+using System.Collections.Generic;
+using SnakePuzzle.Sim;
+using UnityEngine;
+
+namespace SnakePuzzle.View
+{
+    /// <summary>Das Rätsel in 3D: Felder, Zahlen, Wände samt Rupf-Animationen, Lösungsschein.</summary>
+    public sealed class BoardView
+    {
+        /// <summary>Höhe, in der der Stab die Wände trifft.</summary>
+        public const float AimHeight = 0.22f;
+        private const float GhostAlpha = 0.2f;
+
+        public readonly Transform Root;
+        public readonly Board Board;
+        public readonly Theme Theme;
+        /// <summary>Spieleinheiten je Grid-Einheit und Dicke der Wände.</summary>
+        public readonly float Scale, K;
+
+        private sealed class Wall
+        {
+            public Transform Node;
+            public MeshRenderer Renderer;
+            public Vector3 Home;
+            public Quaternion Turn;
+            public float Length, Wobble, Drop, Shown = 1f;
+        }
+
+        private sealed class Flyer { public Transform Node; public Vector3 Velocity, Spin; public float Age; }
+
+        private readonly Wall[] _walls;
+        private readonly TextMesh[] _numbers;
+        private readonly bool[] _red;
+        private readonly List<Flyer> _flyers = new List<Flyer>();
+        private readonly Material _ghost, _glowMaterial;
+        private readonly Transform _solution, _hoverA, _hoverB, _posts;
+        private int _grabbed = -1;
+        private float _time, _finale = -1;
+
+        public Vector3 World(P p) => Root.TransformPoint(new Vector3(p.X * Scale, 0, p.Y * Scale));
+        public Vector3 Local(int vertex)
+        {
+            var p = Board.Puzzle.Grid.Vertices[vertex];
+            return new Vector3(p.X * Scale, 0, p.Y * Scale);
+        }
+
+        public BoardView(Transform parent, Board board, Theme theme)
+        {
+            Board = board;
+            Theme = theme;
+            var puzzle = board.Puzzle;
+            var grid = puzzle.Grid;
+            Root = Art.Node("Brett", parent);
+            Scale = Mathf.Min(12f / grid.Width, 10.6f / grid.Height, 2.3f);
+            K = Mathf.Clamp(Scale / 1.6f, 0.8f, 1.15f);
+
+            var floor = new MeshBuilder { Grain = theme.Ground };
+            var discs = new MeshBuilder { Grain = Grain.Plain };
+            var random = new System.Random(puzzle.Seed);
+            _numbers = new TextMesh[grid.Faces.Count];
+            _red = new bool[grid.Faces.Count];
+            for (int f = 0; f < grid.Faces.Count; f++)
+            {
+                var face = grid.Faces[f];
+                var points = new Vector2[face.Vertices.Length];
+                var center = new Vector2(face.Center.X, face.Center.Y) * Scale;
+                for (int i = 0; i < points.Length; i++)
+                {
+                    var p = grid.Vertices[face.Vertices[i]];
+                    points[i] = new Vector2(p.X, p.Y) * Scale;
+                }
+                floor.Polygon(points, 0.02f, Color.Lerp(theme.CellA, theme.CellB, (float)random.NextDouble()));
+                if (puzzle.Clues[f] < 0) continue;
+                // Die Zahl bekommt eine helle Scheibe, damit sie sich auf jedem Untergrund liest.
+                discs.Ring(new Vector3(center.x, 0.035f, center.y), 0, 0.24f * Scale * (grid.Shape == Shape.Cairo ? 0.92f : 1f), theme.Disc, theme.Disc, 24);
+                _numbers[f] = Art.Label(Root, puzzle.Clues[f].ToString(), 0.4f * Scale, theme.Number, new Vector3(center.x, 0.06f, center.y));
+                _numbers[f].transform.localRotation = Quaternion.Euler(90, 0, 0);
+            }
+            Art.Part("Felder", Root, floor.Build());
+            Art.Part("Scheiben", Root, discs.Build());
+
+            var posts = new MeshBuilder();
+            for (int v = 0; v < grid.Vertices.Count; v++) theme.Knob(posts, Local(v), K);
+            _posts = Art.Part("Pfosten", Root, posts.Build());
+
+            _ghost = new Material(Art.Blend);
+            _ghost.SetColor("_Color", new Color(1, 1, 1, GhostAlpha));
+            _glowMaterial = new Material(Art.Glow);
+            var meshes = new Dictionary<(int, int), Mesh>();
+            _walls = new Wall[grid.Edges.Count];
+            for (int e = 0; e < _walls.Length; e++)
+            {
+                Vector3 a = Local(grid.Edges[e].A), b = Local(grid.Edges[e].B);
+                float length = (b - a).magnitude;
+                var key = (Mathf.RoundToInt(length * 100), random.Next(3));
+                if (!meshes.TryGetValue(key, out var mesh)) meshes[key] = mesh = theme.Wall3D(length, K, key.Item2);
+                var wall = new Wall
+                {
+                    Home = (a + b) / 2,
+                    Turn = Quaternion.FromToRotation(Vector3.right, b - a),
+                    Length = length
+                };
+                wall.Node = Art.Part("Wand", Root, mesh, wall.Home);
+                wall.Node.localRotation = wall.Turn;
+                wall.Renderer = wall.Node.GetComponent<MeshRenderer>();
+                _walls[e] = wall;
+            }
+
+            _solution = Art.Node("Lösung", Root);
+            var glow = new MeshBuilder();
+            for (int e = 0; e < _walls.Length; e++)
+            {
+                if (!puzzle.Solution[e]) continue;
+                Vector3 a = Local(grid.Edges[e].A) + Vector3.up * 0.52f * K, b = Local(grid.Edges[e].B) + Vector3.up * 0.52f * K;
+                glow.Tube(a, b, 0.075f * K, 0.075f * K, Art.Hex(0xffc400, 0.85f), 8, false).Ball(a, 0.085f * K, Art.Hex(0xfff2a0, 0.8f), 8);
+            }
+            Art.Attach(_solution, glow.Build(), _glowMaterial);
+            _solution.gameObject.SetActive(false);
+
+            _hoverA = Art.Part("Zeiger 1", Root, Shine(Art.Hex(0x66e0ff)), default, Art.Glow);
+            _hoverB = Art.Part("Zeiger 2", Root, Shine(Art.Hex(0xff8adf)), default, Art.Glow);
+            _hoverA.gameObject.SetActive(false);
+            _hoverB.gameObject.SetActive(false);
+            Refresh();
+        }
+
+        private static Mesh Shine(Color c) =>
+            new MeshBuilder().Box(Vector3.zero, new Vector3(1, 0.035f, 0.3f), new Color(c.r, c.g, c.b, 0.75f)).Build();
+
+        public bool SolutionShown
+        {
+            get => _solution.gameObject.activeSelf;
+            set => _solution.gameObject.SetActive(value);
+        }
+
+        /// <summary>Zahlen in Leserichtung des Sitzenden drehen.</summary>
+        public void Face(float yaw)
+        {
+            foreach (var number in _numbers)
+                if (number) number.transform.rotation = Quaternion.Euler(90, yaw, 0);
+        }
+
+        public bool IsRed(int face) => _red[face];
+
+        /// <summary>Die Wand, die einem Weltpunkt auf Zielhöhe am nächsten liegt, oder -1.</summary>
+        public int Nearest(Vector3 world)
+        {
+            var p = Root.InverseTransformPoint(world);
+            p.y = 0;
+            int best = -1;
+            float bestDistance = 0.36f * Scale;
+            for (int e = 0; e < _walls.Length; e++)
+            {
+                var edge = Board.Puzzle.Grid.Edges[e];
+                Vector3 a = Local(edge.A), ab = Local(edge.B) - a;
+                float t = Mathf.Clamp(Vector3.Dot(p - a, ab) / ab.sqrMagnitude, 0.12f, 0.88f);
+                float d = (p - a - ab * t).magnitude;
+                if (d < bestDistance) { bestDistance = d; best = e; }
+            }
+            return best;
+        }
+
+        public void Hover(int player, int edge)
+        {
+            var bar = player == 0 ? _hoverA : _hoverB;
+            bar.gameObject.SetActive(edge >= 0);
+            if (edge < 0) return;
+            var w = _walls[edge];
+            bar.localPosition = w.Home + Vector3.up * (Board.Removed[edge] ? 0.12f : 0.46f * K);
+            bar.localRotation = w.Turn;
+            bar.localScale = new Vector3(w.Length * 0.9f, 1, 1f + 0.15f * Mathf.Sin(_time * 8f));
+        }
+
+        /// <summary>Die gepackte Wand folgt dem Zug: <paramref name="drag"/> in Welteinheiten, 0..1 gespannt.</summary>
+        public void Stretch(int edge, Vector3 drag, float tension)
+        {
+            _grabbed = edge;
+            var w = _walls[edge];
+            var d = Root.InverseTransformVector(drag);
+            d.y = 0;
+            d = Vector3.ClampMagnitude(d, 1.1f);
+            float shake = tension >= 1f ? Mathf.Sin(_time * 55f) * 0.04f : 0f;
+            w.Node.localPosition = w.Home + d * 0.55f + Vector3.up * (0.65f * tension) + new Vector3(shake, 0, -shake);
+            w.Node.localRotation = Quaternion.AngleAxis(Mathf.Sin(_time * 30f) * 6f * tension, Vector3.up) * w.Turn;
+            w.Node.localScale = new Vector3(1 + 0.22f * tension, 1 - 0.18f * tension, 1 - 0.18f * tension);
+        }
+
+        /// <summary>Losgelassen, ohne zu reißen: zurückschnappen.</summary>
+        public void Snap(int edge)
+        {
+            _grabbed = -1;
+            _walls[edge].Wobble = 1f;
+        }
+
+        public void Release() => _grabbed = -1;
+
+        /// <summary>Darstellung nach einer Änderung im Spielstand nachziehen; <paramref name="edge"/> fliegt oder fällt.</summary>
+        public void Changed(int edge, Vector3 pull)
+        {
+            var w = _walls[edge];
+            if (Board.Removed[edge])
+            {
+                var copy = Object.Instantiate(w.Node.gameObject, Root).transform;
+                copy.GetComponent<MeshRenderer>().sharedMaterial = Art.Toon;
+                var dir = Root.InverseTransformVector(pull);
+                dir.y = 0;
+                dir = dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward;
+                _flyers.Add(new Flyer
+                {
+                    Node = copy,
+                    Velocity = dir * 3.5f + Vector3.up * 5f,
+                    Spin = new Vector3(Random.Range(-500f, 500f), Random.Range(-500f, 500f), Random.Range(-500f, 500f))
+                });
+            }
+            else w.Drop = 1f;
+            w.Node.localPosition = w.Home;
+            w.Node.localRotation = w.Turn;
+            w.Node.localScale = Vector3.one;
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            for (int e = 0; e < _walls.Length; e++)
+            {
+                var material = Board.Removed[e] ? _ghost : Art.Toon;
+                if (_walls[e].Renderer.sharedMaterial != material) _walls[e].Renderer.sharedMaterial = material;
+            }
+            for (int f = 0; f < _numbers.Length; f++)
+            {
+                if (!_numbers[f]) continue;
+                _red[f] = Board.TooFew(f);
+                _numbers[f].color = _red[f] ? Art.Hex(0xe8141c) : Theme.Number;
+                _numbers[f].transform.localScale = Vector3.one;
+            }
+        }
+
+        /// <summary>Gelöst: Schemen verschwinden, die Schlangenwände sinken zum Weg ab.</summary>
+        public void StartFinale()
+        {
+            _finale = 0;
+            SolutionShown = false;
+            Hover(0, -1);
+            Hover(1, -1);
+        }
+
+        public void Update(float dt)
+        {
+            _time += dt;
+            if (_solution.gameObject.activeSelf)
+                _glowMaterial.SetColor("_Color", new Color(1, 1, 1, 0.65f + 0.35f * Mathf.Sin(_time * 5f)));
+
+            for (int f = 0; f < _numbers.Length; f++)
+                if (_red[f]) _numbers[f].transform.localScale = Vector3.one * (1f + 0.12f * Mathf.Sin(_time * 7f));
+
+            for (int e = 0; e < _walls.Length; e++)
+            {
+                var w = _walls[e];
+                if (w.Wobble > 0 && e != _grabbed)
+                {
+                    w.Wobble = Mathf.Max(0, w.Wobble - dt * 2.2f);
+                    float s = Mathf.Sin(w.Wobble * 22f) * w.Wobble;
+                    w.Node.localPosition = w.Home + Vector3.up * Mathf.Abs(s) * 0.25f;
+                    w.Node.localRotation = Quaternion.AngleAxis(s * 14f, Vector3.up) * w.Turn;
+                    w.Node.localScale = Vector3.one;
+                }
+                if (w.Drop > 0)
+                {
+                    w.Drop = Mathf.Max(0, w.Drop - dt * 2.6f);
+                    float u = 1 - w.Drop;
+                    w.Node.localPosition = w.Home + Vector3.up * (u < 0.65f ? 1.4f * (1 - u / 0.65f * (u / 0.65f)) : Mathf.Sin((u - 0.65f) / 0.35f * Mathf.PI) * 0.16f);
+                }
+            }
+
+            for (int i = _flyers.Count - 1; i >= 0; i--)
+            {
+                var f = _flyers[i];
+                f.Age += dt;
+                f.Velocity += Vector3.down * 13f * dt;
+                f.Node.localPosition += f.Velocity * dt;
+                f.Node.Rotate(f.Spin * dt, Space.Self);
+                f.Node.localScale = Vector3.one * Mathf.Clamp01(1.6f - f.Age * 1.7f);
+                if (f.Age < 0.95f) continue;
+                Object.Destroy(f.Node.gameObject);
+                _flyers.RemoveAt(i);
+            }
+
+            if (_finale < 0) return;
+            _finale += dt;
+            float fade = Mathf.Clamp01(_finale / 1.2f);
+            _ghost.SetColor("_Color", new Color(1, 1, 1, GhostAlpha * (1 - fade)));
+            for (int e = 0; e < _walls.Length; e++)
+                if (!Board.Removed[e])
+                    _walls[e].Node.localScale = new Vector3(1, Mathf.Lerp(1, 0.22f, fade), 1);
+            _posts.localScale = new Vector3(1, Mathf.Lerp(1, 0.25f, fade), 1);
+        }
+
+        public void Destroy()
+        {
+            Object.Destroy(Root.gameObject);
+            Object.Destroy(_ghost);
+            Object.Destroy(_glowMaterial);
+        }
+    }
+}

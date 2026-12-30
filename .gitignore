@@ -1,0 +1,16 @@
+/release-*/
+/unity/Library/
+/unity/Temp/
+/unity/Obj/
+/unity/Logs/
+/unity/UserSettings/
+/unity/.utmp/
+/unity/*.csproj
+/unity/*.sln
+/tests/out/
+/tests/build/
+*.log
+__pycache__/
+# Tilt-Five-SDK (Fremdsoftware, per tools/sdk-einsetzen.ps1 aus der Installation holen)
+/unity/Assets/ThirdParty/
+/unity/Assets/ThirdParty.meta

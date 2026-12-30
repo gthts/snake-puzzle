@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+
+namespace SnakePuzzle.Sim
+{
+    /// <summary>Feldformen. Weitere (Dreiecke, Vierecke, Kites) kommen als weitere Erbauer dazu.</summary>
+    public enum Shape { Honeycomb, Cairo }
+
+    public struct P
+    {
+        public float X, Y;
+        public P(float x, float y) { X = x; Y = y; }
+    }
+
+    public sealed class Edge
+    {
+        public int A, B;
+        /// <summary>Angrenzende Felder; -1 = außen.</summary>
+        public int Left = -1, Right = -1;
+    }
+
+    public sealed class Face
+    {
+        public int[] Vertices, Edges;
+        public P Center;
+    }
+
+    /// <summary>Ein Spielfeld als ebener Graph: Ecken, Kanten (Wände), Felder.</summary>
+    public sealed class Grid
+    {
+        public readonly List<P> Vertices = new List<P>();
+        public readonly List<Edge> Edges = new List<Edge>();
+        public readonly List<Face> Faces = new List<Face>();
+        public int[][] VertexEdges;
+        /// <summary>Breite und Höhe in Grid-Einheiten; der Ursprung liegt in der Mitte.</summary>
+        public float Width, Height;
+        public Shape Shape;
+
+        private readonly Dictionary<(int, int), int> _vertexAt = new Dictionary<(int, int), int>();
+        private readonly Dictionary<(int, int), int> _edgeAt = new Dictionary<(int, int), int>();
+
+        public static readonly int SizeCount = 4;
+
+        public static Grid Create(Shape shape, int size)
+        {
+            var g = new Grid { Shape = shape };
+            if (shape == Shape.Honeycomb)
+            {
+                int[] w = { 4, 6, 8, 10 }, h = { 4, 5, 7, 9 };
+                g.Honeycomb(w[size], h[size]);
+            }
+            else
+            {
+                int[] n = { 4, 5, 7, 9 };
+                g.Cairo(n[size], n[size]);
+            }
+            g.Finish();
+            return g;
+        }
+
+        /// <summary>Waben mit Spitze nach oben, jede zweite Reihe um eine halbe Wabe versetzt.</summary>
+        private void Honeycomb(int columns, int rows)
+        {
+            float r = 1f / (float)Math.Sqrt(3); // Breite einer Wabe = 1
+            for (int row = 0; row < rows; row++)
+                for (int col = 0; col < columns; col++)
+                {
+                    float x = col + (row % 2) * 0.5f, y = row * 1.5f * r;
+                    var points = new List<P>();
+                    for (int i = 0; i < 6; i++)
+                    {
+                        double a = Math.PI / 180 * (60 * i + 30);
+                        points.Add(new P(x + r * (float)Math.Cos(a), y + r * (float)Math.Sin(a)));
+                    }
+                    AddFace(points);
+                }
+        }
+
+        /// <summary>
+        /// Cairo-Fünfecke: Im Schachbrett liegt in jedem Quadrat abwechselnd ein kurzer waagrechter oder senkrechter
+        /// Steg, dessen Enden zu den Ecken des Quadrats führen. Um jede innere Quadratkante entsteht so ein Fünfeck.
+        /// </summary>
+        private void Cairo(int w, int h)
+        {
+            const float t = 0.2743f; // (√7 − 1) / 6: alle fünf Seiten gleich lang
+            P[] Bar(int i, int j)
+            {
+                float cx = i + 0.5f, cy = j + 0.5f;
+                return ((i + j) & 1) == 0
+                    ? new[] { new P(cx - t, cy), new P(cx + t, cy) }
+                    : new[] { new P(cx, cy - t), new P(cx, cy + t) };
+            }
+            for (int i = 0; i < w; i++)
+                for (int j = 0; j < h; j++)
+                {
+                    bool flat = ((i + j) & 1) == 0;
+                    if (i + 1 < w)
+                    {
+                        // senkrechte Quadratkante zwischen (i,j) und (i+1,j)
+                        P lo = new P(i + 1, j), hi = new P(i + 1, j + 1);
+                        P[] l = Bar(i, j), r = Bar(i + 1, j);
+                        AddFace(flat ? new List<P> { lo, r[0], r[1], hi, l[1] } : new List<P> { lo, r[0], hi, l[1], l[0] });
+                    }
+                    if (j + 1 < h)
+                    {
+                        // waagrechte Quadratkante zwischen (i,j) und (i,j+1)
+                        P lo = new P(i, j + 1), hi = new P(i + 1, j + 1);
+                        P[] d = Bar(i, j), u = Bar(i, j + 1);
+                        AddFace(flat ? new List<P> { lo, d[0], d[1], hi, u[0] } : new List<P> { lo, d[1], hi, u[1], u[0] });
+                    }
+                }
+        }
+
+        private int Vertex(P p)
+        {
+            var key = ((int)Math.Round(p.X * 1000), (int)Math.Round(p.Y * 1000));
+            if (_vertexAt.TryGetValue(key, out int v)) return v;
+            Vertices.Add(p);
+            return _vertexAt[key] = Vertices.Count - 1;
+        }
+
+        private void AddFace(List<P> points)
+        {
+            int face = Faces.Count, n = points.Count;
+            var f = new Face { Vertices = new int[n], Edges = new int[n] };
+            float x = 0, y = 0;
+            for (int i = 0; i < n; i++)
+            {
+                f.Vertices[i] = Vertex(points[i]);
+                x += points[i].X;
+                y += points[i].Y;
+            }
+            f.Center = new P(x / n, y / n);
+            for (int i = 0; i < n; i++)
+            {
+                int a = f.Vertices[i], b = f.Vertices[(i + 1) % n];
+                var key = a < b ? (a, b) : (b, a);
+                if (!_edgeAt.TryGetValue(key, out int e))
+                {
+                    _edgeAt[key] = e = Edges.Count;
+                    Edges.Add(new Edge { A = key.Item1, B = key.Item2, Left = face });
+                }
+                else Edges[e].Right = face;
+                f.Edges[i] = e;
+            }
+            Faces.Add(f);
+        }
+
+        /// <summary>Auf die Mitte schieben und die Nachbarschaft der Ecken aufbauen.</summary>
+        private void Finish()
+        {
+            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+            foreach (var p in Vertices)
+            {
+                minX = Math.Min(minX, p.X); maxX = Math.Max(maxX, p.X);
+                minY = Math.Min(minY, p.Y); maxY = Math.Max(maxY, p.Y);
+            }
+            Width = maxX - minX;
+            Height = maxY - minY;
+            float cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+            for (int i = 0; i < Vertices.Count; i++) Vertices[i] = new P(Vertices[i].X - cx, Vertices[i].Y - cy);
+            foreach (var f in Faces) f.Center = new P(f.Center.X - cx, f.Center.Y - cy);
+            var lists = new List<int>[Vertices.Count];
+            for (int i = 0; i < lists.Length; i++) lists[i] = new List<int>();
+            for (int e = 0; e < Edges.Count; e++)
+            {
+                lists[Edges[e].A].Add(e);
+                lists[Edges[e].B].Add(e);
+            }
+            VertexEdges = new int[lists.Length][];
+            for (int i = 0; i < lists.Length; i++) VertexEdges[i] = lists[i].ToArray();
+        }
+    }
+}
