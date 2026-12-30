@@ -83,7 +83,7 @@ internal static class Tests
                 double worst = 0;
                 int runs = size < 2 ? 40 : 10;
                 float clueShare = 0;
-                int proven = 0, mostZeros = 0;
+                int proven = 0, mostZeros = 0, largestGroup = 0;
                 for (int seed = 0; seed < runs; seed++)
                 {
                     var t = Stopwatch.StartNew();
@@ -96,6 +96,22 @@ internal static class Tests
                     int zeros = p.Grid.Faces.Count(f => !f.Edges.Any(e => p.Solution[e]));
                     mostZeros = Math.Max(mostZeros, zeros);
                     Check(zeros <= Puzzle.MaxZeros, $"höchstens {Puzzle.MaxZeros} Nullen: {shape} {size} #{seed} hat {zeros}");
+                    var zero = new HashSet<int>(Enumerable.Range(0, p.Grid.Faces.Count).Where(f => !p.Grid.Faces[f].Edges.Any(e => p.Solution[e])));
+                    int group = 0;
+                    while (zero.Count > 0)
+                    {
+                        var part = new List<int> { zero.First() };
+                        zero.Remove(part[0]);
+                        for (int i = 0; i < part.Count; i++)
+                            foreach (int other in zero.Where(o => p.Grid.Faces[o].Edges.Intersect(p.Grid.Faces[part[i]].Edges).Any()).ToList())
+                            {
+                                zero.Remove(other);
+                                part.Add(other);
+                            }
+                        group = Math.Max(group, part.Count);
+                    }
+                    largestGroup = Math.Max(largestGroup, group);
+                    Check(group <= Puzzle.MaxZeroGroup, $"höchstens {Puzzle.MaxZeroGroup} Nullen beieinander: {shape} {size} #{seed} hat {group}");
                     clueShare += p.Clues.Count(c => c >= 0) / (float)p.Clues.Length;
                     if (size == 0 && seed < 6)
                     {
@@ -106,7 +122,7 @@ internal static class Tests
                     Console.Write($"  {shape} {size} #{seed} {t.Elapsed.TotalMilliseconds:0} ms    \r");
                 }
                 Console.WriteLine($"{shape} {size}: {g.Faces.Count} Felder, {g.Edges.Count} Wände, {g.Width:0.0}×{g.Height:0.0}, "
-                    + $"Zahlen {clueShare / runs:P0}, im Mittel {watch.Elapsed.TotalMilliseconds / runs:0} ms, höchstens {worst:0} ms, Gegenprobe {proven}, Nullen höchstens {mostZeros}");
+                    + $"Zahlen {clueShare / runs:P0}, im Mittel {watch.Elapsed.TotalMilliseconds / runs:0} ms, höchstens {worst:0} ms, Gegenprobe {proven}, Nullen höchstens {mostZeros}, davon benachbart {largestGroup}");
             }
 
         var languages = new[] { "de", "en" }.Select(code => System.IO.File.ReadAllLines(System.IO.Path.Combine(

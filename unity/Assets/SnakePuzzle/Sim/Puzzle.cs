@@ -16,7 +16,9 @@ namespace SnakePuzzle.Sim
         /// <summary>So viele Zahlen bleiben mindestens stehen (Anteil der Felder).</summary>
         private const float MinClues = 0.55f;
         /// <summary>So viele Felder darf die Schlange höchstens ganz unberührt lassen (Nullen).</summary>
-        public const int MaxZeros = 3;
+        public const int MaxZeros = 4;
+        /// <summary>Höchstens so viele Nullen hängen über gemeinsame Wände zusammen.</summary>
+        public const int MaxZeroGroup = 2;
 
         public static Puzzle Generate(Shape shape, int size, int seed)
         {
@@ -25,7 +27,7 @@ namespace SnakePuzzle.Sim
             for (int attempt = 0; attempt < 2000; attempt++)
             {
                 var inside = Region(grid, random);
-                if (Zeros(grid, inside) > MaxZeros) continue;
+                if (!Spread(grid, inside)) continue;
                 var solution = Boundary(grid, inside);
                 var clues = new int[grid.Faces.Count];
                 for (int f = 0; f < clues.Length; f++)
@@ -57,7 +59,7 @@ namespace SnakePuzzle.Sim
         /// <summary>
         /// Eine verästelte, zusammenhängende Fläche ohne Löcher und Berührstellen wachsen lassen: ihr Rand ist
         /// genau eine kreuzungsfreie Schleife. Gewachsen wird bevorzugt dorthin, wo noch Felder von der Schlange
-        /// unberührt sind, bis höchstens <see cref="MaxZeros"/> übrig bleiben.
+        /// unberührt sind.
         /// </summary>
         private static bool[] Region(Grid g, Random random)
         {
@@ -121,13 +123,13 @@ namespace SnakePuzzle.Sim
 
         /// <summary>
         /// Wo das Wachsen allein stecken bleibt (vor allem bei Dreiecken): ein Feld oder zwei benachbarte dazu-
-        /// bzw. wegnehmen, solange die Schleife heil bleibt. Mehr Nullen werden nur selten angenommen.
+        /// bzw. wegnehmen, solange die Schleife heil bleibt. Verschlechterungen werden nur selten angenommen.
         /// </summary>
         private static void Improve(Grid g, bool[] inside, Random random)
         {
             const double Temperature = 0.4;
-            int zeros = Zeros(g, inside);
-            for (int step = 0; step < 100000 && zeros > MaxZeros; step++)
+            int cost = Cost(g, inside);
+            for (int step = 0; step < 100000 && !Spread(g, inside); step++)
             {
                 int f = random.Next(g.Faces.Count), other = f;
                 if (random.Next(2) == 0)
@@ -142,11 +144,11 @@ namespace SnakePuzzle.Sim
                 // billige Prüfungen zuerst: Ecken, dann Nullen, erst zuletzt Löcher und Zusammenhang
                 if (Simple(g, inside, f) && (other == f || Simple(g, inside, other)))
                 {
-                    int now = Zeros(g, inside);
-                    if ((now <= zeros || random.NextDouble() < Math.Exp((zeros - now) / Temperature))
+                    int now = Cost(g, inside);
+                    if ((now <= cost || random.NextDouble() < Math.Exp((cost - now) / Temperature))
                         && NoHoles(g, inside) && Connected(g, inside))
                     {
-                        zeros = now;
+                        cost = now;
                         continue;
                     }
                 }
@@ -184,14 +186,49 @@ namespace SnakePuzzle.Sim
         {
             int zeros = 0;
             for (int f = 0; f < g.Faces.Count; f++)
-            {
-                bool touched = false;
-                foreach (int e in g.Faces[f].Edges)
-                    if (Border(g, inside, e)) { touched = true; break; }
-                if (!touched) zeros++;
-            }
+                if (Untouched(g, inside, f)) zeros++;
             return zeros;
         }
+
+        private static bool Untouched(Grid g, bool[] inside, int f)
+        {
+            foreach (int e in g.Faces[f].Edges)
+                if (Border(g, inside, e)) return false;
+            return true;
+        }
+
+        /// <summary>Nullen, die über die erlaubte Gruppengröße hinaus zusammenhängen.</summary>
+        private static int Crowded(Grid g, bool[] inside)
+        {
+            var seen = new bool[g.Faces.Count];
+            var queue = new Queue<int>();
+            int crowded = 0;
+            for (int start = 0; start < g.Faces.Count; start++)
+            {
+                if (seen[start] || !Untouched(g, inside, start)) continue;
+                seen[start] = true;
+                queue.Enqueue(start);
+                int size = 0;
+                while (queue.Count > 0)
+                {
+                    int f = queue.Dequeue();
+                    size++;
+                    foreach (int e in g.Faces[f].Edges)
+                    {
+                        var edge = g.Edges[e];
+                        int other = edge.Left == f ? edge.Right : edge.Left;
+                        if (other >= 0 && !seen[other] && Untouched(g, inside, other)) { seen[other] = true; queue.Enqueue(other); }
+                    }
+                }
+                crowded += Math.Max(0, size - MaxZeroGroup);
+            }
+            return crowded;
+        }
+
+        private static int Cost(Grid g, bool[] inside) => Zeros(g, inside) + Crowded(g, inside);
+
+        /// <summary>Wenige Nullen, und die gut verteilt.</summary>
+        private static bool Spread(Grid g, bool[] inside) => Zeros(g, inside) <= MaxZeros && Crowded(g, inside) == 0;
 
         private static bool Border(Grid g, bool[] inside, int e)
         {
