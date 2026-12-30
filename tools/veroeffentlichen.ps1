@@ -4,7 +4,7 @@
 param([switch]$NurPacken)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$tools = Join-Path $root '..\werkzeuge'
+$tools = 'D:\Devel\werkzeuge'
 $version = [regex]::Match((Get-Content "$root\unity\ProjectSettings\ProjectSettings.asset" -Raw), 'bundleVersion: (\S+)').Groups[1].Value
 $tag = "v$version"
 $setup = "SnakePuzzle-$version-Setup.exe"

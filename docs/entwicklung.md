@@ -90,4 +90,4 @@ liefert, und in beiden Sprachdateien einen Namen (`form.N`). Erzeugung, Löser u
 Testläufe sind stumm und belegen keine Brillen. Jedes Release bekommt das Tag `vx.y.z`. Veröffentlicht wird auf github.com/gthts/snake-puzzle mit
 `tools\veroeffentlichen.ps1` (nach Bau, Commit und Tag): Installer und Portable-ZIP, Download-Links der Startseite
 werden nachgezogen. Commits nur mit der Platzhalter-Adresse aus der lokalen git-Konfiguration; SDK-Dateien nie
-einchecken. Die Werkzeuge (`gh`, Inno Setup) liegen in `..\werkzeuge`.
+einchecken. Die Werkzeuge (`gh`, Inno Setup) liegen in `D:\Devel\werkzeuge`.

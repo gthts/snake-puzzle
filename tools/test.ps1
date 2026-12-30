@@ -1,7 +1,7 @@
 ﻿# Baut die Simulation samt Tests ohne Unity und führt sie aus.  tools\test.ps1
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$csc = Join-Path $root '..\werkzeuge\roslyn\tasks\net472\csc.exe'
+$csc = 'D:\Devel\werkzeuge\roslyn\tasks\net472\csc.exe'
 $fw = (Get-ChildItem 'C:\Program Files\dotnet\shared\Microsoft.NETCore.App' -Directory | Where-Object Name -like '8.*' | Select-Object -Last 1).FullName
 $out = Join-Path $root 'tests\out'
 New-Item -ItemType Directory -Force $out | Out-Null
