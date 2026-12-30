@@ -7,36 +7,65 @@ namespace SnakePuzzle.Sim
     {
         public readonly Puzzle Puzzle;
         public readonly bool[] Removed;
-        private readonly Stack<int> _undo = new Stack<int>(), _redo = new Stack<int>();
+        /// <summary>Färbung der Wände bei den Zwillingen: 0 ungefärbt, 1 oder 2.</summary>
+        public readonly int[] Color;
+        // Ein Schritt merkt sich den vorigen Zustand aller Wände, die er ändert.
+        private readonly Stack<(int edge, bool removed, int color)[]> _undo = new Stack<(int, bool, int)[]>(),
+            _redo = new Stack<(int, bool, int)[]>();
 
         public Board(Puzzle puzzle)
         {
             Puzzle = puzzle;
             Removed = new bool[puzzle.Grid.Edges.Count];
+            Color = new int[puzzle.Grid.Edges.Count];
         }
 
         public bool CanUndo => _undo.Count > 0;
         public bool CanRedo => _redo.Count > 0;
 
-        /// <summary>Wand ausreißen oder wieder einsetzen.</summary>
+        /// <summary>Wand ausreißen (sie verliert ihre Farbe) oder wieder einsetzen.</summary>
         public void Toggle(int edge)
         {
+            _undo.Push(new[] { (edge, Removed[edge], Color[edge]) });
+            _redo.Clear();
             Removed[edge] = !Removed[edge];
-            _undo.Push(edge);
+            Color[edge] = 0;
+        }
+
+        /// <summary>Mehrere Wände in einem Schritt färben.</summary>
+        public void Paint(IList<int> edges, int color)
+        {
+            var before = new (int, bool, int)[edges.Count];
+            for (int i = 0; i < edges.Count; i++)
+            {
+                int e = edges[i];
+                before[i] = (e, Removed[e], Color[e]);
+                Color[e] = color;
+            }
+            _undo.Push(before);
             _redo.Clear();
         }
 
-        /// <summary>Liefert die betroffene Wand oder -1.</summary>
-        public int Undo() => Step(_undo, _redo);
-        public int Redo() => Step(_redo, _undo);
+        /// <summary>Liefert die betroffenen Wände oder null.</summary>
+        public int[] Undo() => Step(_undo, _redo);
+        public int[] Redo() => Step(_redo, _undo);
 
-        private int Step(Stack<int> from, Stack<int> to)
+        private int[] Step(Stack<(int edge, bool removed, int color)[]> from, Stack<(int edge, bool removed, int color)[]> to)
         {
-            if (from.Count == 0) return -1;
-            int edge = from.Pop();
-            Removed[edge] = !Removed[edge];
-            to.Push(edge);
-            return edge;
+            if (from.Count == 0) return null;
+            var step = from.Pop();
+            var edges = new int[step.Length];
+            var back = new (int, bool, int)[step.Length];
+            for (int i = 0; i < step.Length; i++)
+            {
+                var (e, removed, color) = step[i];
+                edges[i] = e;
+                back[i] = (e, Removed[e], Color[e]);
+                Removed[e] = removed;
+                Color[e] = color;
+            }
+            to.Push(back);
+            return edges;
         }
 
         public int Standing(int face)
@@ -79,16 +108,28 @@ namespace SnakePuzzle.Sim
             return path;
         }
 
-        /// <summary>Weniger Wände, als die Zahl verlangt.</summary>
-        public bool TooFew(int face) => Puzzle.Clues[face] >= 0 && Standing(face) < Puzzle.Clues[face];
+        /// <summary>
+        /// Weniger Wände, als die Zahl verlangt. Bei den Zwillingen zählt je Schlange, was ihre Farbe trägt oder
+        /// noch ungefärbt ist; <paramref name="snake"/> ist 1 oder 2.
+        /// </summary>
+        public bool TooFew(int face, int snake = 1)
+        {
+            int clue = (snake == 1 ? Puzzle.Clues : Puzzle.Clues2)[face];
+            if (clue < 0) return false;
+            if (!Puzzle.Twin) return Standing(face) < clue;
+            int possible = 0;
+            foreach (int e in Puzzle.Grid.Faces[face].Edges)
+                if (!Removed[e] && (Color[e] == 0 || Color[e] == snake)) possible++;
+            return possible < clue || Standing(face) < Puzzle.Clues[face] + Puzzle.Clues2[face];
+        }
 
-        /// <summary>Genau die Schlange steht noch.</summary>
+        /// <summary>Genau die Schlange steht noch; die Zwillinge auch in den richtigen Farben.</summary>
         public bool Solved
         {
             get
             {
                 for (int e = 0; e < Removed.Length; e++)
-                    if (Removed[e] == Puzzle.Solution[e]) return false;
+                    if (Removed[e] == Puzzle.Solution[e] || Puzzle.Twin && !Removed[e] && Color[e] != Puzzle.Color[e]) return false;
                 return true;
             }
         }

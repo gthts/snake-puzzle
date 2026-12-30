@@ -15,6 +15,8 @@ namespace SnakePuzzle.Play
         public Buttons Held, Before;
         public bool Down, Pressed, Released;
         public int StickX, StickY;
+        /// <summary>Stick ist schon nach vorn gedrückt; erst nach der Mitte zählt er wieder.</summary>
+        public bool Forward;
 
         // Gepackte Wand
         public int Wall = -1;
@@ -37,6 +39,7 @@ namespace SnakePuzzle.Play
             Released = Down && trigger < 0.35f;
             if (Pressed) Down = true;
             if (Released) Down = false;
+            if (stick.magnitude < 0.35f) Forward = false;
             StickX = Step(stick.x, ref RepeatX);
             StickY = Step(stick.y, ref RepeatY);
         }

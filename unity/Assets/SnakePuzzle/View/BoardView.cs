@@ -29,8 +29,15 @@ namespace SnakePuzzle.View
         private sealed class Flyer { public Transform Node; public Vector3 Velocity, Spin; public float Age; }
 
         private readonly Wall[] _walls;
-        private readonly TextMesh[] _numbers;
-        private readonly bool[] _red;
+        // je Feld eine oder (Zwillinge) zwei Zahlen; bei Zwillingen zeigt ein roter Punkt „zu wenige“
+        private readonly TextMesh[,] _numbers;
+        private readonly bool[,] _red;
+        private readonly Transform[,] _warnings;
+        private readonly Transform[] _holders;
+        private readonly bool[] _shownRemoved;
+        private readonly Mesh[,] _painted;
+        /// <summary>Farben der Zwillinge: 1 blau, 2 pink.</summary>
+        public static readonly Color[] SnakeColors = { Color.clear, Art.Hex(0x1f6bff), Art.Hex(0xd0127a) };
         private readonly List<Flyer> _flyers = new List<Flyer>();
         private readonly Material _glowMaterial;
         private readonly Transform _solution, _hoverA, _hoverB, _posts;
@@ -64,8 +71,11 @@ namespace SnakePuzzle.View
             var discs = new MeshBuilder { Grain = Grain.Plain };
             var random = new System.Random(puzzle.Seed);
             float room = grid.Shape == Shape.Triangle ? 0.74f : grid.Shape == Shape.Cairo ? 0.92f : 1f;
-            _numbers = new TextMesh[grid.Faces.Count];
-            _red = new bool[grid.Faces.Count];
+            _numbers = new TextMesh[grid.Faces.Count, 2];
+            _red = new bool[grid.Faces.Count, 2];
+            _warnings = new Transform[grid.Faces.Count, 2];
+            _holders = new Transform[grid.Faces.Count];
+            var dot = puzzle.Twin ? new MeshBuilder { Grain = Grain.Plain }.Ring(Vector3.zero, 0, 0.125f * Scale * room, Art.Hex(0xe8141c), Art.Hex(0xe8141c), 20).Build() : null;
             for (int f = 0; f < grid.Faces.Count; f++)
             {
                 var face = grid.Faces[f];
@@ -79,9 +89,19 @@ namespace SnakePuzzle.View
                 floor.Polygon(points, 0.02f, Color.Lerp(theme.CellA, theme.CellB, (float)random.NextDouble()));
                 if (puzzle.Clues[f] < 0) continue;
                 // Die Zahl bekommt eine helle Scheibe, damit sie sich auf jedem Untergrund liest.
-                discs.Ring(new Vector3(center.x, 0.035f, center.y), 0, 0.24f * Scale * room, theme.Disc, theme.Disc, 24);
-                _numbers[f] = Art.Label(Root, puzzle.Clues[f].ToString(), 0.4f * Scale * Mathf.Min(1f, room * 1.08f), theme.Number, new Vector3(center.x, 0.06f, center.y));
-                _numbers[f].transform.localRotation = Quaternion.Euler(90, 0, 0);
+                discs.Ring(new Vector3(center.x, 0.035f, center.y), 0, (puzzle.Twin ? 0.29f : 0.24f) * Scale * room, theme.Disc, theme.Disc, 24);
+                var holder = _holders[f] = Art.Node("Zahl", Root, new Vector3(center.x, 0.06f, center.y));
+                for (int k = 0; k < (puzzle.Twin ? 2 : 1); k++)
+                {
+                    int clue = (k == 0 ? puzzle.Clues : puzzle.Clues2)[f];
+                    var at = puzzle.Twin ? new Vector3((k == 0 ? -0.13f : 0.13f) * Scale * room, 0, 0) : Vector3.zero;
+                    float height = (puzzle.Twin ? 0.33f : 0.4f) * Scale * Mathf.Min(1f, room * 1.08f);
+                    _numbers[f, k] = Art.Label(holder, clue.ToString(), height, puzzle.Twin ? SnakeColors[k + 1] : theme.Number, at);
+                    _numbers[f, k].transform.localRotation = Quaternion.Euler(90, 0, 0);
+                    if (!puzzle.Twin) continue;
+                    _warnings[f, k] = Art.Part("Warnung", holder, dot, at + Vector3.down * 0.012f);
+                    _warnings[f, k].gameObject.SetActive(false);
+                }
             }
             Art.Part("Felder", Root, floor.Build());
             Art.Part("Scheiben", Root, discs.Build());
@@ -93,6 +113,9 @@ namespace SnakePuzzle.View
             _glowMaterial = new Material(Art.Glow);
             var meshes = new Dictionary<(int, int), Mesh>();
             var bases = new Dictionary<int, Mesh>();
+            var paint = new Dictionary<(int, int), Mesh>();
+            _painted = new Mesh[grid.Edges.Count, 3];
+            _shownRemoved = new bool[grid.Edges.Count];
             _walls = new Wall[grid.Edges.Count];
             for (int e = 0; e < _walls.Length; e++)
             {
@@ -101,6 +124,11 @@ namespace SnakePuzzle.View
                 var key = (Mathf.RoundToInt(length * 100), random.Next(3));
                 if (!meshes.TryGetValue(key, out var mesh)) meshes[key] = mesh = theme.Wall3D(length, K, key.Item2);
                 if (!bases.TryGetValue(key.Item1, out var foundation)) bases[key.Item1] = foundation = Foundation(length, K);
+                for (int c = 1; puzzle.Twin && c <= 2; c++)
+                {
+                    if (!paint.TryGetValue((key.Item1, c), out var painted)) paint[(key.Item1, c)] = painted = Painted(length, K, SnakeColors[c]);
+                    _painted[e, c] = painted;
+                }
                 var wall = new Wall
                 {
                     Home = (a + b) / 2,
@@ -122,7 +150,9 @@ namespace SnakePuzzle.View
             {
                 if (!puzzle.Solution[e]) continue;
                 Vector3 a = Local(grid.Edges[e].A) + Vector3.up * 0.52f * K, b = Local(grid.Edges[e].B) + Vector3.up * 0.52f * K;
-                glow.Tube(a, b, 0.075f * K, 0.075f * K, Art.Hex(0xffc400, 0.85f), 8, false).Ball(a, 0.085f * K, Art.Hex(0xfff2a0, 0.8f), 8);
+                var shine = Art.Hex(0xffc400, 0.85f);
+                if (puzzle.Twin) { shine = SnakeColors[puzzle.Color[e]]; shine.a = 0.9f; }
+                glow.Tube(a, b, 0.075f * K, 0.075f * K, shine, 8, false).Ball(a, 0.085f * K, puzzle.Twin ? shine : Art.Hex(0xfff2a0, 0.8f), 8);
             }
             Art.Attach(_solution, glow.Build(), _glowMaterial);
             _solution.gameObject.SetActive(false);
@@ -146,6 +176,18 @@ namespace SnakePuzzle.View
             return b.Build();
         }
 
+        /// <summary>Eine gefärbte Wand: ganz in der Farbe ihrer Schlange, mit hellen Tupfen.</summary>
+        private static Mesh Painted(float length, float k, Color color)
+        {
+            var b = new MeshBuilder { Grain = Grain.Plain };
+            float l = length - 0.2f * k;
+            b.Box(new Vector3(0, 0.21f * k, 0), new Vector3(l, 0.42f * k, 0.2f * k), color);
+            int dots = Mathf.Max(2, Mathf.RoundToInt(l / (0.3f * k)));
+            for (int i = 0; i < dots; i++)
+                b.Ball(new Vector3(-l / 2 + l * (i + 0.5f) / dots, 0.42f * k, 0), 0.06f * k, Color.Lerp(color, Color.white, 0.6f), 8);
+            return b.Build();
+        }
+
         /// <summary>Für den Selbsttest: keine Wand steht schief oder unter dem Boden.</summary>
         public bool Upright => System.Array.TrueForAll(_walls, w => (w.Turn * Vector3.up).y > 0.999f);
 
@@ -161,11 +203,11 @@ namespace SnakePuzzle.View
         /// <summary>Zahlen in Leserichtung des Sitzenden drehen.</summary>
         public void Face(float yaw)
         {
-            foreach (var number in _numbers)
-                if (number) number.transform.rotation = Quaternion.Euler(90, yaw, 0);
+            foreach (var holder in _holders)
+                if (holder) holder.rotation = Quaternion.Euler(0, yaw, 0);
         }
 
-        public bool IsRed(int face) => _red[face];
+        public bool IsRed(int face, int snake = 1) => _red[face, snake - 1];
 
         /// <summary>Die Wand, die einem Weltpunkt auf Zielhöhe am nächsten liegt, oder -1.</summary>
         public int Nearest(Vector3 world)
@@ -194,7 +236,9 @@ namespace SnakePuzzle.View
             _traced[player] = (edge, _version);
             var path = Board.Path(edge);
             _traceLength[player] = path.Count;
-            var color = player == 0 ? Art.Hex(0xff1fb4, 0.9f) : Art.Hex(0x2458ff, 0.9f);
+            // bei den Zwillingen andere Farben als die der Schlangen
+            var color = Board.Puzzle.Twin ? (player == 0 ? Art.Hex(0xffc400, 0.9f) : Art.Hex(0x00c8b0, 0.9f))
+                : player == 0 ? Art.Hex(0xff1fb4, 0.9f) : Art.Hex(0x2458ff, 0.9f);
             var glow = new MeshBuilder();
             foreach (int e in path)
             {
@@ -255,6 +299,9 @@ namespace SnakePuzzle.View
         public void Changed(int edge, Vector3 pull)
         {
             var w = _walls[edge];
+            bool was = _shownRemoved[edge];
+            // Nur gefärbt: nichts fliegt oder fällt
+            if (was == Board.Removed[edge]) { Refresh(); return; }
             if (Board.Removed[edge])
             {
                 var copy = Object.Instantiate(w.Node.gameObject, Root).transform;
@@ -280,16 +327,21 @@ namespace SnakePuzzle.View
             _version++;
             for (int e = 0; e < _walls.Length; e++)
             {
-                var mesh = Board.Removed[e] ? _walls[e].Foundation : _walls[e].Full;
+                var mesh = Board.Removed[e] ? _walls[e].Foundation : Board.Color[e] > 0 ? _painted[e, Board.Color[e]] : _walls[e].Full;
                 if (_walls[e].Filter.sharedMesh != mesh) _walls[e].Filter.sharedMesh = mesh;
+                _shownRemoved[e] = Board.Removed[e];
             }
-            for (int f = 0; f < _numbers.Length; f++)
-            {
-                if (!_numbers[f]) continue;
-                _red[f] = Board.TooFew(f);
-                _numbers[f].color = _red[f] ? Art.Hex(0xe8141c) : Theme.Number;
-                _numbers[f].transform.localScale = Vector3.one;
-            }
+            for (int f = 0; f < _holders.Length; f++)
+                for (int k = 0; k < 2; k++)
+                {
+                    var number = _numbers[f, k];
+                    if (!number) continue;
+                    _red[f, k] = Board.TooFew(f, k + 1);
+                    bool twin = Board.Puzzle.Twin;
+                    number.color = twin ? (_red[f, k] ? Color.white : SnakeColors[k + 1]) : _red[f, k] ? Art.Hex(0xe8141c) : Theme.Number;
+                    number.transform.localScale = Vector3.one;
+                    if (twin) _warnings[f, k].gameObject.SetActive(_red[f, k]);
+                }
         }
 
         /// <summary>Gelöst: die Grundmauern verschwinden, die Schlangenwände sinken zum Weg ab.</summary>
@@ -310,8 +362,9 @@ namespace SnakePuzzle.View
             if (_solution.gameObject.activeSelf)
                 _glowMaterial.SetColor("_Color", new Color(1, 1, 1, 0.65f + 0.35f * Mathf.Sin(_time * 5f)));
 
-            for (int f = 0; f < _numbers.Length; f++)
-                if (_red[f]) _numbers[f].transform.localScale = Vector3.one * (1f + 0.12f * Mathf.Sin(_time * 7f));
+            for (int f = 0; f < _holders.Length; f++)
+                for (int k = 0; k < 2; k++)
+                    if (_red[f, k]) _numbers[f, k].transform.localScale = Vector3.one * (1f + 0.12f * Mathf.Sin(_time * 7f));
 
             for (int e = 0; e < _walls.Length; e++)
             {

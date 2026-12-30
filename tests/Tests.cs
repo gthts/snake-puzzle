@@ -67,6 +67,48 @@ internal static class Tests
         return nodes > 3_000_000 ? -1 : found;
     }
 
+    private static void Twins()
+    {
+        for (int size = 0; size < Grid.SizeCount; size++)
+        {
+            int runs = size < 2 ? 20 : 6, crossings = 0;
+            double worst = 0, share = 0;
+            var watch = Stopwatch.StartNew();
+            for (int seed = 0; seed < runs; seed++)
+            {
+                var t = Stopwatch.StartNew();
+                var p = Puzzle.Generate(Shape.Cairo, size, seed * 977 + 5, true);
+                worst = Math.Max(worst, t.Elapsed.TotalMilliseconds);
+                var g = p.Grid;
+                Check(TwinSolver.Solve(g, p.Clues, p.Clues2, out var color) && color.SequenceEqual(p.Color), "Zwillinge: lösbar und gleich");
+                foreach (int snake in new[] { 1, 2 })
+                {
+                    var loop = snake == 1 ? p.Loop : p.Loop2;
+                    Check(loop.Length == p.Color.Count(c => c == snake) && loop.Distinct().Count() == loop.Length, "Zwillinge: je ein Ring");
+                    Check(g.VertexEdges.All(v => { int n = v.Count(e => p.Color[e] == snake); return n == 0 || n == 2; }), "Zwillinge: keine Selbstberührung");
+                }
+                int crossed = Puzzle.Crossings(g, p.Color.Select(c => c == 1).ToArray(), p.Color.Select(c => c == 2).ToArray());
+                Check(crossed >= 2 && crossed % 2 == 0, $"Zwillinge: kreuzen sich ({crossed})");
+                crossings += crossed;
+                Check(g.Faces.Count(f => !f.Edges.Any(e => p.Solution[e])) <= Puzzle.MaxZeros, "Zwillinge: wenige Nullen");
+                share += p.Clues.Count(c => c >= 0) / (double)p.Clues.Length;
+
+                var board = new Board(p);
+                for (int e = 0; e < g.Edges.Count; e++)
+                    if (!p.Solution[e]) board.Toggle(e);
+                Check(!board.Solved, "Zwillinge: ohne Farben nicht gelöst");
+                board.Paint(Enumerable.Range(0, g.Edges.Count).Where(e => p.Color[e] == 1).ToList(), 1);
+                board.Paint(Enumerable.Range(0, g.Edges.Count).Where(e => p.Color[e] == 2).ToList(), 2);
+                Check(board.Solved, "Zwillinge: mit Farben gelöst");
+                Check(Enumerable.Range(0, g.Faces.Count).All(f => !board.TooFew(f, 1) && !board.TooFew(f, 2)), "Zwillinge: nichts rot");
+                Check(board.Undo().Length == p.Loop2.Length && !board.Solved && board.Redo() != null && board.Solved, "Zwillinge: Färben ist ein Schritt");
+                Console.Write($"  Zwillinge {size} #{seed} {t.Elapsed.TotalMilliseconds:0} ms    \r");
+            }
+            Console.WriteLine($"Zwillinge {size}: Felder mit Zahlen {share / runs:P0}, Kreuzungen im Mittel {crossings / (double)runs:0.0}, "
+                + $"im Mittel {watch.Elapsed.TotalMilliseconds / runs:0} ms, Erzeugen höchstens {worst:0} ms");
+        }
+    }
+
     private static int Main(string[] args)
     {
         // Ohne Angabe alles; "0".."3" prüft nur diese Feldformen (so laufen sie nebeneinander).
@@ -140,9 +182,9 @@ internal static class Tests
         Check(board.Solved, "gelöst");
         Check(Enumerable.Range(0, board.Puzzle.Grid.Faces.Count).All(f => !board.TooFew(f)), "keine roten Zahlen in der Lösung");
         int steps = 0;
-        while (board.Undo() >= 0) steps++;
+        while (board.Undo() != null) steps++;
         Check(board.Removed.All(r => !r) && !board.Solved, "alles zurück");
-        while (board.Redo() >= 0) steps--;
+        while (board.Redo() != null) steps--;
         Check(steps == 0 && board.Solved, "alles wieder vor");
         var snake = Enumerable.Range(0, board.Removed.Length).Where(e => board.Puzzle.Solution[e]).ToList();
         Check(board.Path(snake[0]).OrderBy(e => e).SequenceEqual(snake), "Wandzug: in der Lösung der ganze Ring");
@@ -162,6 +204,8 @@ internal static class Tests
 
         board.Toggle(Array.IndexOf(board.Puzzle.Solution, true));
         Check(Enumerable.Range(0, board.Puzzle.Grid.Faces.Count).Any(f => board.TooFew(f)) || board.Puzzle.Clues.Any(c => c < 0), "rot bei zu wenigen");
+
+        if (args.Length == 0 || args.Contains("4")) Twins();
 
         Console.WriteLine(_failed == 0 ? "Alle Tests bestanden" : _failed + " Fehler");
         return _failed == 0 ? 0 : 1;

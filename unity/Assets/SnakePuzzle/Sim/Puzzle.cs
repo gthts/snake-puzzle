@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace SnakePuzzle.Sim
 {
     /// <summary>Ein fertiges Rätsel: Feld, Zahlen (-1 = leer) und die eine Lösung.</summary>
-    public sealed class Puzzle
+    public sealed partial class Puzzle
     {
         public Grid Grid;
         public int[] Clues;
@@ -20,9 +20,11 @@ namespace SnakePuzzle.Sim
         /// <summary>Höchstens so viele Nullen hängen über gemeinsame Wände zusammen.</summary>
         public const int MaxZeroGroup = 2;
 
-        public static Puzzle Generate(Shape shape, int size, int seed)
+        /// <param name="twin">Zwillingsschlangen (nur sinnvoll, wo vier Wände an einer Ecke zusammentreffen).</param>
+        public static Puzzle Generate(Shape shape, int size, int seed, bool twin = false)
         {
             var grid = Grid.Create(shape, size);
+            if (twin) return GenerateTwin(grid, seed);
             var random = new Random(seed);
             for (int attempt = 0; attempt < 2000; attempt++)
             {
@@ -198,14 +200,14 @@ namespace SnakePuzzle.Sim
         }
 
         /// <summary>Nullen, die über die erlaubte Gruppengröße hinaus zusammenhängen.</summary>
-        private static int Crowded(Grid g, bool[] inside)
+        private static int Crowded(Grid g, bool[] untouched)
         {
             var seen = new bool[g.Faces.Count];
             var queue = new Queue<int>();
             int crowded = 0;
             for (int start = 0; start < g.Faces.Count; start++)
             {
-                if (seen[start] || !Untouched(g, inside, start)) continue;
+                if (seen[start] || !untouched[start]) continue;
                 seen[start] = true;
                 queue.Enqueue(start);
                 int size = 0;
@@ -217,7 +219,7 @@ namespace SnakePuzzle.Sim
                     {
                         var edge = g.Edges[e];
                         int other = edge.Left == f ? edge.Right : edge.Left;
-                        if (other >= 0 && !seen[other] && Untouched(g, inside, other)) { seen[other] = true; queue.Enqueue(other); }
+                        if (other >= 0 && !seen[other] && untouched[other]) { seen[other] = true; queue.Enqueue(other); }
                     }
                 }
                 crowded += Math.Max(0, size - MaxZeroGroup);
@@ -225,10 +227,17 @@ namespace SnakePuzzle.Sim
             return crowded;
         }
 
-        private static int Cost(Grid g, bool[] inside) => Zeros(g, inside) + Crowded(g, inside);
+        private static bool[] UntouchedAll(Grid g, bool[] inside)
+        {
+            var result = new bool[g.Faces.Count];
+            for (int f = 0; f < result.Length; f++) result[f] = Untouched(g, inside, f);
+            return result;
+        }
+
+        private static int Cost(Grid g, bool[] inside) => Zeros(g, inside) + Crowded(g, UntouchedAll(g, inside));
 
         /// <summary>Wenige Nullen, und die gut verteilt.</summary>
-        private static bool Spread(Grid g, bool[] inside) => Zeros(g, inside) <= MaxZeros && Crowded(g, inside) == 0;
+        private static bool Spread(Grid g, bool[] inside) => Zeros(g, inside) <= MaxZeros && Crowded(g, UntouchedAll(g, inside)) == 0;
 
         private static bool Border(Grid g, bool[] inside, int e)
         {

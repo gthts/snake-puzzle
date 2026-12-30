@@ -25,8 +25,10 @@ namespace SnakePuzzle.View
         public float Head, Length;
         public Color Body = Art.Hex(0x52c83c), Stripe = Art.Hex(0xffd93f), Belly = Art.Hex(0xfff2a8);
 
-        public Snake(Transform parent, IList<Vector3> corners, float radius, float rounding)
+        public Snake(Transform parent, IList<Vector3> corners, float radius, float rounding, Color? body = null, Color? stripe = null)
         {
+            if (body.HasValue) { Body = body.Value; Belly = Color.Lerp(body.Value, Color.white, 0.6f); }
+            if (stripe.HasValue) Stripe = stripe.Value;
             Root = Art.Node("Schlange", parent);
             _radius = radius;
             _path = Resample(corners, rounding, out _step);

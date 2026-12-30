@@ -16,6 +16,8 @@ other walls out.
 - **Read the numbers.** Each number tells how many walls of its cell belong to the snake.
 - **Tear out the rest.** Point at a wall with the wand, hold the trigger, pull and let go. Changed your mind? Tap the
   foundation stones to put it back, or undo as far as you like.
+- **Or take on the twins.** On the pentagon boards, two snakes that share no wall cross each other. Each cell has two
+  numbers, and you push the stick forward to paint runs of walls in the two snake colours.
 - **Get help when you want it.** A number turns red when too few walls are left around it, the stick lights up a whole
   run of walls, and X shows the solution.
 
@@ -27,7 +29,7 @@ spot, has exactly one solution and can be solved without guessing. Languages: En
 | | |
 |---|---|
 | ![Main menu](docs/screenshots/menu.png) | ![A pentagon board](docs/screenshots/pentagons.png) |
-| ![How to play](docs/screenshots/help.png) | |
+| ![How to play](docs/screenshots/help.png) | ![The twin snakes](docs/screenshots/twins.png) |
 
 ## Requirements
 
@@ -44,6 +46,7 @@ The installer and the program are not code-signed, so Windows SmartScreen may wa
 | Aim, hold trigger, pull, let go | drag with the left button | tear out a wall |
 | Trigger on foundation stones | click | put the wall back |
 | Stick while aiming | arrow keys | light up the run of walls |
+| Stick forward while aiming (twins) | arrow up | paint the run of walls |
 | 1 / 2 (hold to repeat) | 1 / 2 | undo / redo |
 | X | X | show or hide the solution |
 | T5 or B | Esc | pause |

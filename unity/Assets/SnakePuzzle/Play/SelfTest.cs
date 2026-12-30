@@ -76,6 +76,13 @@ namespace SnakePuzzle.Play
             yield return null;
         }
 
+        private IEnumerator Forward(int edge)
+        {
+            Aim(Middle(edge));
+            Hand.Feed(0, Buttons.None, new Vector2(0, 1)); yield return null;
+            Press(0); yield return null;
+        }
+
         private IEnumerator Tap(Buttons key)
         {
             Press(0, key); yield return null;
@@ -212,8 +219,47 @@ namespace SnakePuzzle.Play
             yield return Click(App.Screens.NextLanguage);
             Check(L.Code == "de" && App.Screens.Menu.Buttons.Any(b => b.Label.text == "Spielen"), "zurück auf Deutsch");
 
+            // Zwillinge: Wahl im Menü, färben mit dem Stick, gewinnen nur mit richtigen Farben
+            while (App.Shape != Shape.Square) App.ChangeShape(1);
+            App.ChangeMode(1);
+            Check(App.Twin && App.Shape == Shape.Cairo, "Zwillinge wählen stellt auf Fünfecke");
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot("16-menue-zwillinge");
+            App.StartGame();
+            yield return new WaitForSeconds(1f);
+            var twins = App.View.Board;
+            var colors = twins.Puzzle.Color;
+            var walls = Enumerable.Range(0, colors.Length).ToList();
+            yield return Forward(walls[0]);
+            Check(twins.Color[walls[0]] == 1 && twins.Path(walls[0]).All(e => twins.Color[e] == 1), "Stick vor färbt den Wandzug");
+            yield return Forward(walls[0]);
+            Check(twins.Color[walls[0]] == 2, "noch einmal: zweite Farbe");
+            yield return Forward(walls[0]);
+            Check(twins.Color[walls[0]] == 0, "und wieder ungefärbt");
+            for (int i = 0; i < 3; i++) yield return Tap(Buttons.One);
+            Check(!twins.CanUndo && twins.Color.All(c => c == 0), "jede Färbung ist ein Schritt zurück");
+            // alles bis auf die Schlangen ausreißen, dann die Züge färben
+            foreach (int e in walls.Where(e => colors[e] == 0)) yield return Pluck(e, 1.6f);
+            yield return new WaitForSeconds(1f);
+            yield return Shot("17-zwillinge-ungefaerbt");
+            Check(App.State == State.Playing, "ohne Farben noch nicht gewonnen");
+            foreach (int e in walls.Where(e => colors[e] != 0))
+                for (int i = 0; i < 3 && twins.Color[e] != colors[e] && App.State == State.Playing; i++)
+                {
+                    if (i == 0 && walls.Count(k => colors[k] != 0 && twins.Color[k] != colors[k]) <= 3) yield return Shot("18-zwillinge-gefaerbt");
+                    yield return Forward(e);
+                }
+            Check(App.State == State.Winning, "richtige Farben: gewonnen");
+            yield return new WaitForSeconds(6f);
+            Check(App.SecondSnake != null, "zwei Schlangen kriechen");
+            yield return Shot("19-zwei-schlangen");
+            yield return new WaitForSeconds(3f);
+            App.ToMenu();
+            App.ChangeMode(1);
+            Check(!App.Twin, "zurück zur einzelnen Schlange");
+
             // Alle Formen und Größen samt Themen ansehen
-            yield return Click(">");
+            while (App.Shape != Shape.Triangle) App.ChangeShape(1);
             for (int size = 0; size < Grid.SizeCount; size++)
                 for (int shape = 0; shape < 4; shape++)
                 {

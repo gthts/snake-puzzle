@@ -11,7 +11,7 @@ namespace SnakePuzzle.Play
         public readonly Transform Root;
         public readonly Panel Menu, Pult, Pause, End, Help;
 
-        private readonly TextMesh _shape, _size, _theme;
+        private readonly TextMesh _shape, _size, _theme, _mode, _hint;
         /// <summary>Der Knopf „nächste Sprache“ (für den Selbsttest; „>“ gibt es mehrfach).</summary>
         public readonly Panel.Button NextLanguage;
         private readonly Transform[] _volume = new Transform[10], _pauseVolume = new Transform[10];
@@ -50,19 +50,21 @@ namespace SnakePuzzle.Play
 
             void Row(string key, float y, Color color, Action<int> step, string less, string more)
             {
-                Menu.Text(L.T(key), 0.45f, Cream, -3.4f, y, 1.9f);
-                Menu.Add(less, -1.7f, y, 0.8f, 0.75f, color, () => step(-1));
-                Menu.Add(more, 3.5f, y, 0.8f, 0.75f, color, () => step(1));
+                Menu.Text(L.T(key), 0.42f, Cream, -3.4f, y, 1.9f);
+                Menu.Add(less, -1.7f, y, 0.8f, 0.64f, color, () => step(-1));
+                Menu.Add(more, 3.5f, y, 0.8f, 0.64f, color, () => step(1));
             }
-            Row("menue.feld", 1.5f, Blue, app.ChangeShape, "<", ">");
-            _shape = Menu.Text("", 0.55f, Color.white, 0.9f, 1.5f);
-            Row("menue.groesse", 0.63f, Blue, app.ChangeSize, "<", ">");
-            _size = Menu.Text("", 0.52f, Color.white, 0.9f, 0.63f);
-            Row("menue.musik", -0.24f, Violet, app.ChangeVolume, "−", "+");
-            Bars(Menu, _volume, -0.72f, -0.24f);
-            Row("menue.sprache", -1.11f, Orange, app.ChangeLanguage, "<", ">");
+            Row("menue.feld", 1.64f, Blue, app.ChangeShape, "<", ">");
+            _shape = Menu.Text("", 0.5f, Color.white, 0.9f, 1.64f);
+            Row("menue.schlangen", 0.92f, Blue, app.ChangeMode, "<", ">");
+            _mode = Menu.Text("", 0.47f, Color.white, 0.9f, 0.92f);
+            Row("menue.groesse", 0.2f, Blue, app.ChangeSize, "<", ">");
+            _size = Menu.Text("", 0.47f, Color.white, 0.9f, 0.2f);
+            Row("menue.musik", -0.52f, Violet, app.ChangeVolume, "−", "+");
+            Bars(Menu, _volume, -0.72f, -0.52f);
+            Row("menue.sprache", -1.24f, Orange, app.ChangeLanguage, "<", ">");
             NextLanguage = Menu.Buttons[Menu.Buttons.Count - 1];
-            Menu.Text(L.T("sprache.name"), 0.52f, Color.white, 0.9f, -1.11f, 3.9f);
+            Menu.Text(L.T("sprache.name"), 0.47f, Color.white, 0.9f, -1.24f, 3.9f);
 
             Menu.Add(L.T("menue.anleitung"), -3.15f, -2.23f, 2.7f, 0.8f, Violet, app.OpenHelp);
             Menu.Add(L.T("menue.spielen"), 0.1f, -2.23f, 3.4f, 1.1f, Green, app.StartGame);
@@ -79,14 +81,14 @@ namespace SnakePuzzle.Play
             Help.Root.localPosition = Menu.Root.localPosition;
             Help.Root.localRotation = Menu.Root.localRotation;
             Help.Text(L.T("menue.anleitung"), 0.75f, Rim, 0, 2.8f);
-            for (int i = 1; i <= 7; i++)
-                Help.Text(L.T("hilfe." + i), 0.32f, i == 7 ? Cream : Color.white, 0, 2.55f - 0.6f * i, 9.2f);
-            Help.Add(L.T("hilfe.zurueck"), 0, -2.6f, 3.4f, 0.9f, Green, app.CloseHelp);
+            for (int i = 1; i <= 9; i++)
+                Help.Text(L.T("hilfe." + i), 0.3f, i == 7 ? Cream : Color.white, 0, 2.5f - 0.47f * i, 9.2f);
+            Help.Add(L.T("hilfe.zurueck"), 0, -2.7f, 3.4f, 0.9f, Green, app.CloseHelp);
 
             // ---- Pult während des Spiels
             Pult = new Panel(Root, "Pult", new Vector2(10.4f, 1.55f), Back, Rim);
             Pult.Root.localRotation = Quaternion.Euler(50, 0, 0);
-            Pult.Text(L.T("pult.hilfe"), 0.31f, Cream, 0, 0.47f, 9.8f);
+            _hint = Pult.Text(L.T("pult.hilfe"), 0.31f, Cream, 0, 0.47f, 9.8f);
             Pult.Add(L.T("pult.zurueck"), -3.75f, -0.2f, 2.3f, 0.78f, Blue, app.Undo);
             Pult.Add(L.T("pult.vor"), -1.25f, -0.2f, 2.3f, 0.78f, Blue, app.Redo);
             Pult.Add(L.T("pult.loesung"), 1.25f, -0.2f, 2.3f, 0.78f, Orange, app.ToggleSolution);
@@ -123,8 +125,12 @@ namespace SnakePuzzle.Play
             }
         }
 
-        public void Show(int shape, int size, int fields, int theme, float volume)
+        public void Show(int shape, int size, int fields, int theme, float volume, bool twin)
         {
+            _mode.text = L.T(twin ? "menue.zwillinge" : "menue.einzeln");
+            Art.Fit(_mode, 3.9f);
+            _hint.text = L.T(twin ? "pult.zwillinge" : "pult.hilfe");
+            Art.Fit(_hint, 9.8f);
             _shape.text = L.T("form." + shape);
             Art.Fit(_shape, 3.9f);
             _size.text = L.T("menue.felder", L.T("groesse." + size), fields);

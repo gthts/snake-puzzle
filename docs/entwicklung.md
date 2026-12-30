@@ -47,6 +47,14 @@ schon das, was man spielt. Jedes Rätsel hat genau eine Lösung und lässt sich 
 | Groß | 54 | 64 | 84 | 56 |
 | Riesig | 91 | 100 | 144 | 90 |
 
+## Zwillingsschlangen
+
+Im Hauptmenü wählbar, nur auf Fünfecken (dort treffen an manchen Ecken vier Wände zusammen, an denen sich die
+Schlangen kreuzen). Zwei Ringe ohne gemeinsame Wand, die sich kreuzen; je Feld zwei Zahlen in den Farben der
+Schlangen. **Stick nach vorn** färbt den gezeigten Wandzug: ungefärbt, blau, pink, ungefärbt (die gezeigte Wand
+zählt). Gewonnen ist, wenn genau die Schlangenwände stehen und jede die richtige Farbe hat.
+Erzeugung in `Sim/Twin.cs`, Löser in `Sim/TwinSolver.cs`; `tools\test.ps1 4` prüft nur die Zwillinge.
+
 ## Aufbau
 
 Unity 6000.7.1f1, Tilt-Five-SDK 1.4.x. Alle Grafik entsteht im Code.

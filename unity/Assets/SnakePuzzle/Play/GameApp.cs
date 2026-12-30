@@ -33,6 +33,7 @@ namespace SnakePuzzle.Play
         public int ThemeIndex { get; private set; }
         public float Yaw { get; private set; }
         public Snake Snake { get; private set; }
+        public Snake SecondSnake { get; private set; }
 
         /// <summary>0 und 1: Stäbe, 2: Maus, 3: Selbsttest.</summary>
         public readonly Pointer[] Pointers = { new Pointer(), new Pointer(), new Pointer(), new Pointer() };
@@ -103,6 +104,7 @@ namespace SnakePuzzle.Play
             Shape = TestRun ? Shape.Square : (Shape)Mathf.Clamp(PlayerPrefs.GetInt("feld", (int)old), 0, Shapes - 1);
             Size = Mathf.Clamp(TestRun ? 1 : PlayerPrefs.GetInt("groesse", 1), 0, Grid.SizeCount - 1);
             ThemeIndex = TestRun ? 0 : Random.Range(0, Theme.All.Length);
+            Twins = !TestRun && PlayerPrefs.GetInt("zwilling", 0) == 1;
             NewPuzzle(Seed());
             Show(State.Menu);
             PlaceBoard(1000f);
@@ -113,12 +115,29 @@ namespace SnakePuzzle.Play
 
         // ---- Rätsel ---------------------------------------------------------
 
-        private void NewPuzzle(int seed) => Build(Puzzle.Generate(Shape, Size, seed));
+        private void NewPuzzle(int seed) => Build(Puzzle.Generate(Shape, Size, seed, Twin));
+
+        /// <summary>Wunsch aus dem Menü; gespielt werden die Zwillinge nur auf Fünfecken.</summary>
+        public bool Twins;
+        public bool Twin => Twins && Shape == Shape.Cairo;
+
+        public void ChangeMode(int step)
+        {
+            Twins = !Twin;
+            // Kreuzen können sich die Schlangen nur an Ecken mit vier Wänden: dafür gibt es die Fünfecke.
+            if (Twins && Shape != Shape.Cairo)
+            {
+                Shape = Shape.Cairo;
+                if (!TestRun) PlayerPrefs.SetInt("feld", (int)Shape);
+            }
+            if (!TestRun) PlayerPrefs.SetInt("zwilling", Twins ? 1 : 0);
+            NewPuzzle(Seed());
+        }
 
         private void Build(Puzzle puzzle)
         {
             View?.Destroy();
-            Snake = null;
+            Snake = SecondSnake = null;
             ClearConfetti();
             foreach (var p in Pointers) p.Wall = -1;
             var theme = Theme.All[ThemeIndex];
@@ -175,7 +194,7 @@ namespace SnakePuzzle.Play
         }
 
         private void UpdateTexts() =>
-            Screens.Show((int)Shape, Size, View.Board.Puzzle.Grid.Faces.Count, ThemeIndex, Sound.MusicVolume);
+            Screens.Show((int)Shape, Size, View.Board.Puzzle.Grid.Faces.Count, ThemeIndex, Sound.MusicVolume, Twin);
 
         // ---- Befehle der Schilder -------------------------------------------
 
@@ -251,11 +270,11 @@ namespace SnakePuzzle.Play
         public void Undo() => History(View.Board.Undo(), "undo");
         public void Redo() => History(View.Board.Redo(), "redo");
 
-        private void History(int edge, string sound)
+        private void History(int[] edges, string sound)
         {
-            if (State != State.Playing || edge < 0) return;
+            if (State != State.Playing || edges == null) return;
             Sound.Play(sound, 0.8f);
-            View.Changed(edge, new Vector3(Random.Range(-1f, 1f), 0, 1f));
+            foreach (int edge in edges) View.Changed(edge, new Vector3(Random.Range(-1f, 1f), 0, 1f));
             CheckSolved();
         }
 
@@ -407,6 +426,12 @@ namespace SnakePuzzle.Play
 
             // Stick beim Zeigen: Orientierungshilfe (in den Menüs blättert der Stick)
             bool trace = p.Wall < 0 && p.Stick.magnitude > 0.35f;
+            // Zwillinge: Stick nach vorn färbt den Wandzug weiter: ungefärbt, blau, pink
+            bool forward = trace && p.Stick.y > 0.6f && p.Stick.y > Mathf.Abs(p.Stick.x);
+            if (forward && !p.Forward && wall >= 0 && View.Board.Puzzle.Twin && !View.Board.Removed[wall]) Paint(wall);
+            if (forward) p.Forward = true;
+            if (State == State.Winning) return; // eben gelöst
+
             if (index < 2) View.Trace(index, trace ? wall : -1);
             else if (p.Active || index == 3) View.Trace(0, trace ? wall : -1);
 
@@ -465,6 +490,16 @@ namespace SnakePuzzle.Play
             }
             if (key == Buttons.One) Undo();
             else Redo();
+        }
+
+        /// <summary>Die gezeigte Wand bestimmt die nächste Farbe für ihren ganzen Zug.</summary>
+        private void Paint(int wall)
+        {
+            var path = View.Board.Path(wall);
+            View.Board.Paint(path, (View.Board.Color[wall] + 1) % 3);
+            foreach (int e in path) View.Changed(e, Vector3.zero);
+            Sound.Play("ui_ok", 0.7f);
+            CheckSolved();
         }
 
         private void Grab(Pointer p, int wall, Vector3 hit)
@@ -547,14 +582,31 @@ namespace SnakePuzzle.Play
             if (_party < 1.4f) return;
             if (Snake == null)
             {
-                var loop = View.Board.Puzzle.Loop.Select(v => View.Local(v)).ToList();
-                Snake = new Snake(View.Root, loop, Mathf.Clamp(0.12f * View.Scale, 0.15f, 0.24f), 0.3f * View.Scale);
+                var puzzle = View.Board.Puzzle;
+                float radius = Mathf.Clamp(0.12f * View.Scale, 0.15f, 0.24f);
+                var loop = puzzle.Loop.Select(v => View.Local(v)).ToList();
+                Snake = puzzle.Twin
+                    ? new Snake(View.Root, loop, radius, 0.3f * View.Scale, BoardView.SnakeColors[1], Art.Hex(0x9fd4ff))
+                    : new Snake(View.Root, loop, radius, 0.3f * View.Scale);
                 Snake.Root.localPosition = Vector3.up * 0.04f;
+                if (puzzle.Twin)
+                {
+                    // Wo sie sich begegnen, kriecht die zweite oben drüber.
+                    var shared = new System.Collections.Generic.HashSet<int>(puzzle.Loop);
+                    var other = puzzle.Loop2.Select(v => View.Local(v) + Vector3.up * (shared.Contains(v) ? 2.2f * radius : 0)).ToList();
+                    SecondSnake = new Snake(View.Root, other, radius, 0.3f * View.Scale, BoardView.SnakeColors[2], Art.Hex(0xffc2e0));
+                    SecondSnake.Root.localPosition = Vector3.up * 0.04f;
+                }
+            }
+            foreach (var snake in new[] { Snake, SecondSnake })
+            {
+                if (snake == null) continue;
+                bool full = snake.Head >= snake.Total;
+                snake.Head += dt * snake.Total / (full ? 14f : 6f);
+                snake.Length = Mathf.MoveTowards(snake.Length, Mathf.Min(snake.Head, snake.Total * (full ? 0.975f : 0.94f)), dt * snake.Total);
+                snake.Update(dt);
             }
             bool closed = Snake.Head >= Snake.Total;
-            Snake.Head += dt * Snake.Total / (closed ? 14f : 6f);
-            Snake.Length = Mathf.MoveTowards(Snake.Length, Mathf.Min(Snake.Head, Snake.Total * (closed ? 0.975f : 0.94f)), dt * Snake.Total);
-            Snake.Update(dt);
             if (closed && !_closed)
             {
                 _closed = true;
