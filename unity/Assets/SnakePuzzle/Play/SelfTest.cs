@@ -76,6 +76,53 @@ namespace SnakePuzzle.Play
             yield return null;
         }
 
+        /// <summary>Zwei gedachte Stäbe zugleich am selben Brett; der zweite kommt erst während des Spiels dazu.</summary>
+        private IEnumerator TwoPlayers()
+        {
+            App.FakeWands = true;
+            App.StartGame();
+            yield return new WaitForSeconds(1f);
+            var board = App.View.Board;
+            var spare = Enumerable.Range(0, board.Removed.Length).Where(e => !board.Puzzle.Solution[e]).ToList();
+            int[] target = { spare[0], spare[spare.Count - 1] };
+            var from = App.Screen.transform.position;
+            void Hold(int player, float trigger, float pull)
+            {
+                var hand = App.Pointers[player];
+                var at = Middle(target[player]) + new Vector3(pull, 0, pull * 0.3f);
+                var origin = from + Vector3.right * (player == 0 ? -4f : 4f);
+                hand.Active = true;
+                hand.Ray = new Ray(origin, (at - origin).normalized);
+                hand.Grip = origin;
+                hand.Feed(trigger, Buttons.None, Vector2.zero);
+            }
+            Hold(0, 0, 0); yield return null;
+            Check(!App.Pointers[1].Active, "anfangs nur ein Stab");
+            Hold(0, 1, 0); yield return null;
+            // der zweite Spieler steigt ein, während der erste schon zieht
+            Hold(0, 1, 0); Hold(1, 0, 0); yield return null;
+            Hold(0, 1, 0); Hold(1, 1, 0); yield return null;
+            Hold(0, 1, 1.6f); Hold(1, 1, 1.6f); yield return null; yield return null;
+            int normal = App.Screen.cullingMask;
+            for (int player = 0; player < 2; player++)
+            {
+                App.Screen.cullingMask = Seats.Mask(player);
+                yield return Shot($"20-sicht-spieler{player + 1}");
+                Hold(0, 1, 1.6f); Hold(1, 1, 1.6f);
+            }
+            App.Screen.cullingMask = normal;
+            Hold(0, 0, 1.6f); Hold(1, 0, 1.6f); yield return null; yield return null;
+            Check(board.Removed[target[0]] && board.Removed[target[1]], "beide reißen gleichzeitig je eine Wand aus");
+            bool Sees(int player, int layer) => (Seats.Mask(player) & (1 << layer)) != 0;
+            Check(Enumerable.Range(0, 2).All(p => Sees(p, Seats.Own(p)) && !Sees(p, Seats.Pale(p)) && Sees(p, Seats.Pale(1 - p)) && !Sees(p, Seats.Own(1 - p)) && Sees(p, 0)),
+                "eigener Zeiger kräftig, der andere nur blass");
+            for (int i = 0; i < 2; i++) { App.Pointers[i].Active = false; App.Pointers[i].Feed(0, Buttons.None, Vector2.zero); }
+            yield return null;
+            App.FakeWands = false;
+            App.ToMenu();
+            yield return new WaitForSeconds(0.5f);
+        }
+
         private IEnumerator Forward(int edge)
         {
             Aim(Middle(edge));
@@ -218,6 +265,8 @@ namespace SnakePuzzle.Play
             Check(App.State == State.Menu, "B schließt die Anleitung");
             yield return Click(App.Screens.NextLanguage);
             Check(L.Code == "de" && App.Screens.Menu.Buttons.Any(b => b.Label.text == "Spielen"), "zurück auf Deutsch");
+
+            yield return TwoPlayers();
 
             // Zwillinge: Wahl im Menü, färben mit dem Stick, gewinnen nur mit richtigen Farben
             while (App.Shape != Shape.Square) App.ChangeShape(1);

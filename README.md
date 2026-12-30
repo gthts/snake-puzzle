@@ -18,6 +18,8 @@ other walls out.
   foundation stones to put it back, or undo as far as you like.
 - **Or take on the twins.** On the pentagon boards, two snakes that share no wall cross each other. Each cell has two
   numbers, and you push the stick forward to paint runs of walls in the two snake colours.
+- **Play together.** A second pair of glasses with its wand can join at any time. Both work on the same board; you see
+  the other pointer only faintly.
 - **Get help when you want it.** A number turns red when too few walls are left around it, the stick lights up a whole
   run of walls, and X shows the solution.
 

@@ -1,4 +1,5 @@
 using System;
+using SnakePuzzle.View;
 using TiltFive;
 using UnityEngine;
 using T5Input = TiltFive.Input;
@@ -35,7 +36,7 @@ namespace SnakePuzzle.Platform
             if (_manager.logSettings == null) _manager.logSettings = new TiltFive.Logging.LogSettings();
             _manager.spectatorSettings.spectatorCamera = spectator;
             _manager.spectatorSettings.spectatedPlayer = PlayerIndex.One;
-            _manager.spectatorSettings.cullingMask = ~0;
+            _manager.spectatorSettings.cullingMask = Seats.ScreenMask;
             _manager.spectatorSettings.nearClipPlane = 0.3f;
             _manager.spectatorSettings.farClipPlane = 500f;
 
@@ -53,7 +54,8 @@ namespace SnakePuzzle.Platform
                 _heads[i].allowHDR = false;
                 _heads[i].allowMSAA = true;
 
-                const int mask = ~0;
+                // Den Zeiger des anderen sieht man nur blass.
+                int mask = Seats.Mask(i);
                 _heads[i].cullingMask = mask;
                 settings.glassesSettings.headPoseCamera = _heads[i];
                 settings.glassesSettings.cullingMask = mask;

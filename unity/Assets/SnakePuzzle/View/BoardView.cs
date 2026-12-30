@@ -161,6 +161,8 @@ namespace SnakePuzzle.View
             _hoverB = Art.Part("Zeiger 2", Root, Shine(Art.Hex(0xff8adf)), default, Art.Glow);
             _hoverA.gameObject.SetActive(false);
             _hoverB.gameObject.SetActive(false);
+            Seats.Share(_hoverA, 0);
+            Seats.Share(_hoverB, 1);
             Refresh();
         }
 
@@ -251,11 +253,13 @@ namespace SnakePuzzle.View
                 if (!_traceMaterial) _traceMaterial = new Material(Art.Glow);
                 _traces[player] = Art.Node("Wandzug", Root);
                 Art.Attach(_traces[player], glow.Build(), _traceMaterial);
+                Seats.Share(_traces[player], player);
                 return;
             }
             var filter = _traces[player].GetComponent<MeshFilter>();
             Object.Destroy(filter.sharedMesh);
             filter.sharedMesh = glow.Build();
+            Seats.Share(_traces[player], player);
         }
 
         /// <summary>Wände im leuchtenden Zug eines Spielers (für den Selbsttest).</summary>

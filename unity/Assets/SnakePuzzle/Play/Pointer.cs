@@ -17,6 +17,8 @@ namespace SnakePuzzle.Play
         public int StickX, StickY;
         /// <summary>Stick ist schon nach vorn gedrückt; erst nach der Mitte zählt er wieder.</summary>
         public bool Forward;
+        /// <summary>Ab wann dieser Zeiger wieder eine Wand einsetzen darf.</summary>
+        public float RestoreFrom;
 
         // Gepackte Wand
         public int Wall = -1;

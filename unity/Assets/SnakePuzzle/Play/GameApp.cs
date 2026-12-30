@@ -20,7 +20,6 @@ namespace SnakePuzzle.Play
         public const float Pull = 0.8f;
         /// <summary>So lange nach einem Ausreißen setzt kein Abzug eine Wand wieder ein.</summary>
         public const float RestoreLock = 0.3f;
-        private float _restoreFrom;
         private static readonly int Shapes = Enum.GetValues(typeof(Shape)).Length;
 
         public State State { get; private set; }
@@ -95,7 +94,10 @@ namespace SnakePuzzle.Play
                 _dots[i] = Art.Part("Zielpunkt", _world, new MeshBuilder().Ring(Vector3.zero, 0.09f, 0.16f, color, color, 20).Ball(Vector3.zero, 0.05f, color, 8).Build(), default, Art.Glow);
                 _beams[i].gameObject.SetActive(false);
                 _dots[i].gameObject.SetActive(false);
+                Seats.Share(_beams[i], i);
+                Seats.Share(_dots[i], i);
             }
+            Screen.cullingMask = Seats.ScreenMask;
             _confettiMeshes = new[] { 0xff5a6a, 0xffd23f, 0x5ad86a, 0x4fb8ff, 0xd070ff }
                 .Select(c => new MeshBuilder { Grain = Grain.Plain }.Box(Vector3.zero, new Vector3(0.22f, 0.03f, 0.13f), Art.Hex(c)).Build()).ToArray();
 
@@ -274,6 +276,7 @@ namespace SnakePuzzle.Play
         {
             if (State != State.Playing || edges == null) return;
             Sound.Play(sound, 0.8f);
+            LetGo(edges);
             foreach (int edge in edges) View.Changed(edge, new Vector3(Random.Range(-1f, 1f), 0, 1f));
             CheckSolved();
         }
@@ -291,7 +294,12 @@ namespace SnakePuzzle.Play
             Screens.Pause.Visible = state == State.Paused;
             Screens.End.Visible = state == State.Done;
             Screens.Help.Visible = state == State.Help;
-            foreach (var p in Pointers) { p.Wall = -1; p.Over = null; }
+            foreach (var p in Pointers)
+            {
+                if (p.Wall >= 0) View.Snap(p.Wall);
+                p.Wall = -1;
+                p.Over = null;
+            }
             View.Release();
         }
 
@@ -318,7 +326,10 @@ namespace SnakePuzzle.Play
         /// <summary>Schilder und Zahlen zu der Brettseite drehen, an der Spieler 1 sitzt.</summary>
         private void Sit()
         {
-            if (_rig == null || !_rig.Connected(0) || !_rig.TryEye(0, out var eye)) return;
+            // Spieler 1 bestimmt die Leserichtung; spielt nur die zweite Brille, dann sie.
+            if (_rig == null) return;
+            int seat = _rig.Connected(0) ? 0 : 1;
+            if (!_rig.Connected(seat) || !_rig.TryEye(seat, out var eye)) return;
             var current = Quaternion.Euler(0, Yaw, 0) * Vector3.forward;
             var toCenter = new Vector2(-eye.x, -eye.z);
             if (toCenter.magnitude < 3f) return;
@@ -348,8 +359,12 @@ namespace SnakePuzzle.Play
                 if (panel.Visible) panel.Update(dt, Pointers[0].Over ?? Pointers[2].Over ?? Pointers[3].Over, Pointers[1].Over);
         }
 
+        /// <summary>Selbsttest: Er führt die beiden Stäbe selbst.</summary>
+        public bool FakeWands;
+
         private void ReadWands()
         {
+            if (FakeWands) return;
             for (int i = 0; i < 2; i++)
             {
                 var p = Pointers[i];
@@ -455,7 +470,7 @@ namespace SnakePuzzle.Play
                     return;
                 }
                 // Beim Loslassen zuckt der Abzug leicht nach und träfe sonst den Grundstein nebenan.
-                bool locked = wall >= 0 && View.Board.Removed[wall] && Time.unscaledTime < _restoreFrom;
+                bool locked = wall >= 0 && View.Board.Removed[wall] && Time.unscaledTime < p.RestoreFrom;
                 if (p.Pressed && wall >= 0 && !locked && !Pointers.Any(o => o.Wall == wall)) Grab(p, wall, point);
                 if (index < 2) View.Hover(index, p.Wall >= 0 ? p.Wall : wall);
                 else if (index >= 2 && (p.Active || index == 3)) View.Hover(0, p.Wall >= 0 ? p.Wall : wall);
@@ -497,9 +512,20 @@ namespace SnakePuzzle.Play
         {
             var path = View.Board.Path(wall);
             View.Board.Paint(path, (View.Board.Color[wall] + 1) % 3);
+            LetGo(path);
             foreach (int e in path) View.Changed(e, Vector3.zero);
             Sound.Play("ui_ok", 0.7f);
             CheckSolved();
+        }
+
+        private void LetGo(System.Collections.Generic.IEnumerable<int> walls)
+        {
+            foreach (var p in Pointers)
+                if (p.Wall >= 0 && walls.Contains(p.Wall))
+                {
+                    View.Snap(p.Wall);
+                    p.Wall = -1;
+                }
         }
 
         private void Grab(Pointer p, int wall, Vector3 hit)
@@ -544,7 +570,7 @@ namespace SnakePuzzle.Play
                 View.Board.Toggle(wall);
                 View.Changed(wall, p.Drag);
                 Sound.Play("rupf" + Random.Range(1, 4), 0.9f);
-                _restoreFrom = Time.unscaledTime + RestoreLock;
+                p.RestoreFrom = Time.unscaledTime + RestoreLock;
                 if (index < 2) _rig?.Rumble(index, 0.9f, 0.15f);
             }
             else View.Snap(wall);

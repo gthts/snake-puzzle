@@ -55,6 +55,12 @@ Schlangen. **Stick nach vorn** färbt den gezeigten Wandzug: ungefärbt, blau, p
 zählt). Gewonnen ist, wenn genau die Schlangenwände stehen und jede die richtige Farbe hat.
 Erzeugung in `Sim/Twin.cs`, Löser in `Sim/TwinSolver.cs`; `tools\test.ps1 4` prüft nur die Zwillinge.
 
+## Zwei Spieler
+
+Eine zweite Brille samt Stab kann jederzeit dazukommen. Beide arbeiten am selben Brett, mit gemeinsamem Zurück und
+Vor. Den eigenen Zeiger (Strahl, Zielpunkt, Wandbalken, Wandzug) sieht man kräftig, den fremden fast durchsichtig
+(`View/Seats.cs`). Menü und Pult sind zur Seite von Spieler 1 gedreht.
+
 ## Aufbau
 
 Unity 6000.7.1f1, Tilt-Five-SDK 1.4.x. Alle Grafik entsteht im Code.
