@@ -1,76 +1,57 @@
 # Snake Puzzle
 
-Rundweg-Puzzle für Tilt Five: Durch die Wände des Feldes schlängelt sich eine Schlange, eine geschlossene Linie, die
-sich nie kreuzt oder berührt. Jede Zahl nennt, wie viele Wände ihres Feldes zur Schlange gehören. Reiße alle
-anderen Wände aus.
+**A fully vibe coded game for the Tilt Five (tilt5) AR glasses.**
 
-Die Schlange füllt das Feld gut aus: höchstens 4 Felder berührt sie gar nicht (Nullen), davon grenzen höchstens je 2
-aneinander; verdeckte Zahlen mitgezählt.
+A loop puzzle on your tabletop: a friendly snake hides in the walls of the board, and you find it by tearing all the
+other walls out.
 
-## Starten
+[**Download installer**](https://github.com/gthts/snake-puzzle/releases/download/v1.4.0/SnakePuzzle-1.4.0-Setup.exe) ·
+[**Download portable version**](https://github.com/gthts/snake-puzzle/releases/download/v1.4.0/SnakePuzzle-1.4.0-portable.zip)
 
-`release-<x.y.z>\SnakePuzzle.exe`
+![The snake follows the solved loop](docs/screenshots/snake.png)
 
-| Schalter | Wirkung |
+## How it plays
+
+- **Find the snake.** It is one closed path along the walls that never crosses or touches itself.
+- **Read the numbers.** Each number tells how many walls of its cell belong to the snake.
+- **Tear out the rest.** Point at a wall with the wand, hold the trigger, pull and let go. Changed your mind? Tap the
+  foundation stones to put it back, or undo as far as you like.
+- **Get help when you want it.** A number turns red when too few walls are left around it, the stick lights up a whole
+  run of walls, and X shows the solution.
+
+Four board types (triangles, squares, pentagons, hexagons) in four sizes, four themes. Every puzzle is generated on the
+spot, has exactly one solution and can be solved without guessing. Languages: English, German.
+
+## Screenshots
+
+| | |
 |---|---|
-| `-stumm` | kein Ton |
-| `-ohnebrille` | Tilt Five nicht ansprechen (Maus und Tastatur) |
+| ![Main menu](docs/screenshots/menu.png) | ![A pentagon board](docs/screenshots/pentagons.png) |
+| ![How to play](docs/screenshots/help.png) | |
 
-## Bedienung
+## Requirements
 
-| Tilt-Five-Stab | Maus / Tastatur | Wirkung |
+- Windows 10 or 11 (64 bit)
+- Tilt Five glasses with wand and the Tilt Five driver. Without glasses the game runs in a window with mouse and
+  keyboard.
+
+The installer and the program are not code-signed, so Windows SmartScreen may warn you on first start.
+
+## Controls
+
+| Wand | Mouse / keyboard | Action |
 |---|---|---|
-| zeigen, Abzug halten, ziehen, loslassen | linke Taste ziehen | Wand ausreißen |
-| Abzug auf die Grundmauer einer Wand | Klick | Wand wieder einsetzen |
-| 1 / 2 (halten wiederholt) | 1 / 2 | zurück / vor, beliebig weit |
-| X | X | Lösung ein- und ausblenden |
-| Menütaste (T5) oder B | Esc | Pause |
-| Stick und A | Pfeiltasten und Enter | in Schildern auswählen |
+| Aim, hold trigger, pull, let go | drag with the left button | tear out a wall |
+| Trigger on foundation stones | click | put the wall back |
+| Stick while aiming | arrow keys | light up the run of walls |
+| 1 / 2 (hold to repeat) | 1 / 2 | undo / redo |
+| X | X | show or hide the solution |
+| T5 or B | Esc | pause |
+| Stick and A | arrow keys and Enter | choose in menus |
 
-Nach dem Ausreißen ist das Wiedereinsetzen 0,3 s lang gesperrt, damit ein nachzuckender Abzug keine Nachbarwand
-zurückholt.
+## About this project
 
-Zeigt man auf eine Wand und drückt den **Stick** in eine beliebige Richtung, leuchtet ihr ganzer Wandzug: alle
-Wände, die über Ecken mit genau zwei Wänden mit ihr verbunden sind.
+All code, graphics, sounds and texts were made by an AI (Claude) from the wishes and play-testing feedback of one human.
+The developer documentation is in German: [docs/entwicklung.md](docs/entwicklung.md).
 
-Im Hauptmenü erklärt **Anleitung** die Regeln und die Tasten.
-
-Eine Zahl wird **rot**, wenn an ihrem Feld weniger Wände stehen, als sie verlangt.
-
-Im Hauptmenü wählt man Feldform (Dreiecke, Vierecke, Cairo-Fünfecke oder Sechsecke), Größe, Musiklautstärke und Sprache (Deutsch oder Englisch, Vorgabe ist die Systemsprache); das Rätsel dahinter ist
-schon das, was man spielt. Jedes Rätsel hat genau eine Lösung und lässt sich ohne Raten erschließen.
-
-| Größe | Dreiecke | Vierecke | Fünfecke | Sechsecke |
-|---|---|---|---|---|
-| Klein | 15 | 16 | 24 | 16 |
-| Mittel | 28 | 36 | 40 | 30 |
-| Groß | 54 | 64 | 84 | 56 |
-| Riesig | 91 | 100 | 144 | 90 |
-
-## Aufbau
-
-Unity 6000.7.1f1, Tilt-Five-SDK 1.4.x. Alle Grafik entsteht im Code.
-
-```
-unity/Assets/SnakePuzzle/
-  Sim/       Feldnetze, Erzeugung, Löser, Spielstand (ohne Unity)
-  View/      Brett, Themen, Deko, Schlange, Schilder
-  Play/      Ablauf, Zeiger, Selbsttest
-  Platform/  Stab und Brillen      (aus KnuffiSports)
-  Audio/     Klänge am PC und je Brille
-unity/Assets/Resources/Klang/      Musik und Geräusche (von voice-magic)
-unity/Assets/Resources/Sprachen/   alle Anzeigetexte (de.txt, en.txt); keine im Code
-```
-
-Neue Feldform (etwa Kites): in `Sim/Grid.cs` einen Erbauer ergänzen, der die Felder als Vielecke
-liefert, und in beiden Sprachdateien einen Namen (`form.N`). Erzeugung, Löser und Darstellung arbeiten auf jedem solchen Netz.
-
-## Entwicklung (PowerShell, im Projektordner)
-
-| Befehl | Zweck |
-|---|---|
-| `tools\test.ps1` | Tests der Rätsellogik, ohne Unity |
-| `tools\build.ps1 -Test` | Bau nach `tests\build\` und Selbsttest mit Bildern (`tests\out\selftest\`) |
-| `tools\build.ps1 -Version x.y.z -Test` | Release nach `release-x.y.z\`, ältere werden entfernt |
-
-Testläufe sind stumm und belegen keine Brillen. git nur lokal; jedes Release bekommt das Tag `vx.y.z`.
+Snake Puzzle is a fan project and is not affiliated with Tilt Five.

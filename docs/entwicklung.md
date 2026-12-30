@@ -1,0 +1,79 @@
+# Snake Puzzle – Entwicklung
+
+Rundweg-Puzzle für Tilt Five: Durch die Wände des Feldes schlängelt sich eine Schlange, eine geschlossene Linie, die
+sich nie kreuzt oder berührt. Jede Zahl nennt, wie viele Wände ihres Feldes zur Schlange gehören. Reiße alle
+anderen Wände aus.
+
+Die Schlange füllt das Feld gut aus: höchstens 4 Felder berührt sie gar nicht (Nullen), davon grenzen höchstens je 2
+aneinander; verdeckte Zahlen mitgezählt.
+
+## Starten
+
+`release-<x.y.z>\SnakePuzzle.exe`
+
+| Schalter | Wirkung |
+|---|---|
+| `-stumm` | kein Ton |
+| `-ohnebrille` | Tilt Five nicht ansprechen (Maus und Tastatur) |
+
+## Bedienung
+
+| Tilt-Five-Stab | Maus / Tastatur | Wirkung |
+|---|---|---|
+| zeigen, Abzug halten, ziehen, loslassen | linke Taste ziehen | Wand ausreißen |
+| Abzug auf die Grundmauer einer Wand | Klick | Wand wieder einsetzen |
+| 1 / 2 (halten wiederholt) | 1 / 2 | zurück / vor, beliebig weit |
+| X | X | Lösung ein- und ausblenden |
+| Menütaste (T5) oder B | Esc | Pause |
+| Stick und A | Pfeiltasten und Enter | in Schildern auswählen |
+
+Nach dem Ausreißen ist das Wiedereinsetzen 0,3 s lang gesperrt, damit ein nachzuckender Abzug keine Nachbarwand
+zurückholt.
+
+Zeigt man auf eine Wand und drückt den **Stick** in eine beliebige Richtung, leuchtet ihr ganzer Wandzug: alle
+Wände, die über Ecken mit genau zwei Wänden mit ihr verbunden sind.
+
+Im Hauptmenü erklärt **Anleitung** die Regeln und die Tasten.
+
+Eine Zahl wird **rot**, wenn an ihrem Feld weniger Wände stehen, als sie verlangt.
+
+Im Hauptmenü wählt man Feldform (Dreiecke, Vierecke, Cairo-Fünfecke oder Sechsecke), Größe, Musiklautstärke und Sprache (Deutsch oder Englisch, Vorgabe ist die Systemsprache); das Rätsel dahinter ist
+schon das, was man spielt. Jedes Rätsel hat genau eine Lösung und lässt sich ohne Raten erschließen.
+
+| Größe | Dreiecke | Vierecke | Fünfecke | Sechsecke |
+|---|---|---|---|---|
+| Klein | 15 | 16 | 24 | 16 |
+| Mittel | 28 | 36 | 40 | 30 |
+| Groß | 54 | 64 | 84 | 56 |
+| Riesig | 91 | 100 | 144 | 90 |
+
+## Aufbau
+
+Unity 6000.7.1f1, Tilt-Five-SDK 1.4.x. Alle Grafik entsteht im Code.
+
+```
+unity/Assets/SnakePuzzle/
+  Sim/       Feldnetze, Erzeugung, Löser, Spielstand (ohne Unity)
+  View/      Brett, Themen, Deko, Schlange, Schilder
+  Play/      Ablauf, Zeiger, Selbsttest
+  Platform/  Stab und Brillen      (aus KnuffiSports)
+  Audio/     Klänge am PC und je Brille
+unity/Assets/Resources/Klang/      Musik und Geräusche (von voice-magic)
+unity/Assets/Resources/Sprachen/   alle Anzeigetexte (de.txt, en.txt); keine im Code
+```
+
+Neue Feldform (etwa Kites): in `Sim/Grid.cs` einen Erbauer ergänzen, der die Felder als Vielecke
+liefert, und in beiden Sprachdateien einen Namen (`form.N`). Erzeugung, Löser und Darstellung arbeiten auf jedem solchen Netz.
+
+## Entwicklung (PowerShell, im Projektordner)
+
+| Befehl | Zweck |
+|---|---|
+| `tools\test.ps1` | Tests der Rätsellogik, ohne Unity |
+| `tools\build.ps1 -Test` | Bau nach `tests\build\` und Selbsttest mit Bildern (`tests\out\selftest\`) |
+| `tools\build.ps1 -Version x.y.z -Test` | Release nach `release-x.y.z\`, ältere werden entfernt |
+
+Testläufe sind stumm und belegen keine Brillen. Jedes Release bekommt das Tag `vx.y.z`. Veröffentlicht wird auf github.com/gthts/snake-puzzle mit
+`tools\veroeffentlichen.ps1` (nach Bau, Commit und Tag): Installer und Portable-ZIP, Download-Links der Startseite
+werden nachgezogen. Commits nur mit der Platzhalter-Adresse aus der lokalen git-Konfiguration; SDK-Dateien nie
+einchecken. Die Werkzeuge (`gh`, Inno Setup) liegen in `..\werkzeuge`.
