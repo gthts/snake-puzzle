@@ -119,6 +119,9 @@ namespace SnakePuzzle.Play
             yield return Pluck(spare[0], 1.6f, "04-ziehen");
             Check(board.Removed[spare[0]], "Ziehen reißt die Wand aus");
             yield return Pluck(spare[0], 0f);
+            Check(board.Removed[spare[0]], "direkt nach dem Ausreißen ist das Wiedereinsetzen gesperrt");
+            yield return new WaitForSeconds(GameApp.RestoreLock + 0.1f);
+            yield return Pluck(spare[0], 0f);
             Check(!board.Removed[spare[0]], "Grundmauer antippen setzt sie wieder ein");
 
             int clued = Enumerable.Range(0, board.Puzzle.Clues.Length).First(f => board.Puzzle.Clues[f] >= 2);

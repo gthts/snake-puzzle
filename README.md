@@ -24,6 +24,9 @@ anderen Wände aus.
 | Menütaste (T5) oder B | Esc | Pause |
 | Stick und A | Pfeiltasten und Enter | in Schildern auswählen |
 
+Nach dem Ausreißen ist das Wiedereinsetzen 0,3 s lang gesperrt, damit ein nachzuckender Abzug keine Nachbarwand
+zurückholt.
+
 Eine Zahl wird **rot**, wenn an ihrem Feld weniger Wände stehen, als sie verlangt.
 
 Im Hauptmenü wählt man Feldform (Dreiecke, Vierecke, Cairo-Fünfecke oder Sechsecke), Größe und Musiklautstärke; das Rätsel dahinter ist

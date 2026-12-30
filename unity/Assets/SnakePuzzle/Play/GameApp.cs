@@ -18,6 +18,9 @@ namespace SnakePuzzle.Play
     {
         /// <summary>So weit (Spieleinheiten, 20 je Meter) muss gezogen werden, bis eine Wand reißt.</summary>
         public const float Pull = 0.8f;
+        /// <summary>So lange nach einem Ausreißen setzt kein Abzug eine Wand wieder ein.</summary>
+        public const float RestoreLock = 0.3f;
+        private float _restoreFrom;
         private static readonly int Shapes = Screens.ShapeNames.Length;
 
         public State State { get; private set; }
@@ -404,7 +407,9 @@ namespace SnakePuzzle.Play
                     target.Click();
                     return;
                 }
-                if (p.Pressed && wall >= 0 && !Pointers.Any(o => o.Wall == wall)) Grab(p, wall, point);
+                // Beim Loslassen zuckt der Abzug leicht nach und träfe sonst den Grundstein nebenan.
+                bool locked = wall >= 0 && View.Board.Removed[wall] && Time.unscaledTime < _restoreFrom;
+                if (p.Pressed && wall >= 0 && !locked && !Pointers.Any(o => o.Wall == wall)) Grab(p, wall, point);
                 if (index < 2) View.Hover(index, p.Wall >= 0 ? p.Wall : wall);
                 else if (index >= 2 && (p.Active || index == 3)) View.Hover(0, p.Wall >= 0 ? p.Wall : wall);
             }
@@ -482,6 +487,7 @@ namespace SnakePuzzle.Play
                 View.Board.Toggle(wall);
                 View.Changed(wall, p.Drag);
                 Sound.Play("rupf" + Random.Range(1, 4), 0.9f);
+                _restoreFrom = Time.unscaledTime + RestoreLock;
                 if (index < 2) _rig?.Rumble(index, 0.9f, 0.15f);
             }
             else View.Snap(wall);
