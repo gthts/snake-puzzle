@@ -5,8 +5,8 @@
 A loop puzzle on your tabletop: a friendly snake hides in the walls of the board, and you find it by tearing all the
 other walls out.
 
-[**Download installer**](https://github.com/gthts/snake-puzzle/releases/download/v1.6.0/SnakePuzzle-1.6.0-Setup.exe) ·
-[**Download portable version**](https://github.com/gthts/snake-puzzle/releases/download/v1.6.0/SnakePuzzle-1.6.0-portable.zip)
+[**Download installer**](https://github.com/gthts/snake-puzzle/releases/download/v1.6.1/SnakePuzzle-1.6.1-Setup.exe) ·
+[**Download portable version**](https://github.com/gthts/snake-puzzle/releases/download/v1.6.1/SnakePuzzle-1.6.1-portable.zip)
 
 ![The snake follows the solved loop](docs/screenshots/snake.png)
 
