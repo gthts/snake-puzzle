@@ -4,6 +4,8 @@ Rundweg-Puzzle für Tilt Five: Durch die Wände des Feldes schlängelt sich eine
 sich nie kreuzt oder berührt. Jede Zahl nennt, wie viele Wände ihres Feldes zur Schlange gehören. Reiße alle
 anderen Wände aus.
 
+Die Schlange füllt das Feld gut aus: höchstens 3 Felder berührt sie gar nicht (Nullen), verdeckte Zahlen mitgezählt.
+
 ## Starten
 
 `release-<x.y.z>\SnakePuzzle.exe`

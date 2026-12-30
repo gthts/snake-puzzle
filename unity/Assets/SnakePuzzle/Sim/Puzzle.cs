@@ -15,14 +15,17 @@ namespace SnakePuzzle.Sim
 
         /// <summary>So viele Zahlen bleiben mindestens stehen (Anteil der Felder).</summary>
         private const float MinClues = 0.55f;
+        /// <summary>So viele Felder darf die Schlange höchstens ganz unberührt lassen (Nullen).</summary>
+        public const int MaxZeros = 3;
 
         public static Puzzle Generate(Shape shape, int size, int seed)
         {
             var grid = Grid.Create(shape, size);
             var random = new Random(seed);
-            for (int attempt = 0; attempt < 200; attempt++)
+            for (int attempt = 0; attempt < 2000; attempt++)
             {
                 var inside = Region(grid, random);
+                if (Zeros(grid, inside) > MaxZeros) continue;
                 var solution = Boundary(grid, inside);
                 var clues = new int[grid.Faces.Count];
                 for (int f = 0; f < clues.Length; f++)
@@ -53,7 +56,8 @@ namespace SnakePuzzle.Sim
 
         /// <summary>
         /// Eine verästelte, zusammenhängende Fläche ohne Löcher und Berührstellen wachsen lassen: ihr Rand ist
-        /// genau eine kreuzungsfreie Schleife.
+        /// genau eine kreuzungsfreie Schleife. Gewachsen wird bevorzugt dorthin, wo noch Felder von der Schlange
+        /// unberührt sind, bis höchstens <see cref="MaxZeros"/> übrig bleiben.
         /// </summary>
         private static bool[] Region(Grid g, Random random)
         {
@@ -63,7 +67,8 @@ namespace SnakePuzzle.Sim
             int size = 1, target = (int)(n * (0.48 + random.NextDouble() * 0.14));
             var candidates = new List<int>();
             var weights = new List<double>();
-            while (size < target)
+            int zeros = Zeros(g, inside);
+            while (size < target || zeros > MaxZeros)
             {
                 candidates.Clear();
                 weights.Clear();
@@ -81,6 +86,10 @@ namespace SnakePuzzle.Sim
                     if (near == 0) continue;
                     // wenige Nachbarn bevorzugen: das gibt Arme und Buchten statt eines Klumpens
                     double w = near == 1 ? 8 : near == 2 ? 2 : 0.5;
+                    // jede Null weniger zählt viel, jede neue (zugebautes Inneres) ebenso dagegen
+                    inside[f] = true;
+                    w *= Math.Exp(1.2 * (zeros - Zeros(g, inside)));
+                    inside[f] = false;
                     candidates.Add(f);
                     weights.Add(w);
                     total += w;
@@ -104,8 +113,84 @@ namespace SnakePuzzle.Sim
                 }
                 if (!added) break;
                 size++;
+                zeros = Zeros(g, inside);
             }
+            Improve(g, inside, random);
             return inside;
+        }
+
+        /// <summary>
+        /// Wo das Wachsen allein stecken bleibt (vor allem bei Dreiecken): ein Feld oder zwei benachbarte dazu-
+        /// bzw. wegnehmen, solange die Schleife heil bleibt. Mehr Nullen werden nur selten angenommen.
+        /// </summary>
+        private static void Improve(Grid g, bool[] inside, Random random)
+        {
+            const double Temperature = 0.4;
+            int zeros = Zeros(g, inside);
+            for (int step = 0; step < 100000 && zeros > MaxZeros; step++)
+            {
+                int f = random.Next(g.Faces.Count), other = f;
+                if (random.Next(2) == 0)
+                {
+                    var corners = g.Faces[f].Vertices;
+                    var edges = g.VertexEdges[corners[random.Next(corners.Length)]];
+                    var edge = g.Edges[edges[random.Next(edges.Length)]];
+                    other = random.Next(2) == 0 || edge.Right < 0 ? edge.Left : edge.Right;
+                }
+                inside[f] = !inside[f];
+                if (other != f) inside[other] = !inside[other];
+                // billige Prüfungen zuerst: Ecken, dann Nullen, erst zuletzt Löcher und Zusammenhang
+                if (Simple(g, inside, f) && (other == f || Simple(g, inside, other)))
+                {
+                    int now = Zeros(g, inside);
+                    if ((now <= zeros || random.NextDouble() < Math.Exp((zeros - now) / Temperature))
+                        && NoHoles(g, inside) && Connected(g, inside))
+                    {
+                        zeros = now;
+                        continue;
+                    }
+                }
+                inside[f] = !inside[f];
+                if (other != f) inside[other] = !inside[other];
+            }
+        }
+
+        private static bool Connected(Grid g, bool[] inside)
+        {
+            int first = Array.IndexOf(inside, true), count = 0;
+            if (first < 0) return false;
+            var seen = new bool[g.Faces.Count];
+            var queue = new Queue<int>();
+            seen[first] = true;
+            queue.Enqueue(first);
+            while (queue.Count > 0)
+            {
+                int f = queue.Dequeue();
+                count++;
+                foreach (int e in g.Faces[f].Edges)
+                {
+                    var edge = g.Edges[e];
+                    int other = edge.Left == f ? edge.Right : edge.Left;
+                    if (other >= 0 && inside[other] && !seen[other]) { seen[other] = true; queue.Enqueue(other); }
+                }
+            }
+            foreach (bool b in inside)
+                if (b) count--;
+            return count == 0;
+        }
+
+        /// <summary>Zahl der Felder, an denen die Schlange nirgends entlangläuft.</summary>
+        private static int Zeros(Grid g, bool[] inside)
+        {
+            int zeros = 0;
+            for (int f = 0; f < g.Faces.Count; f++)
+            {
+                bool touched = false;
+                foreach (int e in g.Faces[f].Edges)
+                    if (Border(g, inside, e)) { touched = true; break; }
+                if (!touched) zeros++;
+            }
+            return zeros;
         }
 
         private static bool Border(Grid g, bool[] inside, int e)
@@ -115,7 +200,10 @@ namespace SnakePuzzle.Sim
             return a != b;
         }
 
-        private static bool Clean(Grid g, bool[] inside, int added)
+        private static bool Clean(Grid g, bool[] inside, int added) => Simple(g, inside, added) && NoHoles(g, inside);
+
+        /// <summary>An keiner Ecke des Felds berührt oder kreuzt sich der Rand.</summary>
+        private static bool Simple(Grid g, bool[] inside, int added)
         {
             foreach (int v in g.Faces[added].Vertices)
             {
@@ -124,6 +212,11 @@ namespace SnakePuzzle.Sim
                     if (Border(g, inside, e)) degree++;
                 if (degree > 2) return false;
             }
+            return true;
+        }
+
+        private static bool NoHoles(Grid g, bool[] inside)
+        {
             // Alles Äußere muss noch vom Spielfeldrand aus erreichbar sein (kein Loch).
             var seen = new bool[g.Faces.Count];
             var queue = new Queue<int>();

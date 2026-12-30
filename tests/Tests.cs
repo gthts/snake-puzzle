@@ -69,7 +69,8 @@ internal static class Tests
 
     private static int Main(string[] args)
     {
-        foreach (Shape shape in (Shape[])Enum.GetValues(typeof(Shape)))
+        // Ohne Angabe alles; "0".."3" prüft nur diese Feldformen (so laufen sie nebeneinander).
+        foreach (Shape shape in ((Shape[])Enum.GetValues(typeof(Shape))).Where(s => args.Length == 0 || args.Contains(((int)s).ToString())))
             for (int size = 0; size < Grid.SizeCount; size++)
             {
                 var g = Grid.Create(shape, size);
@@ -82,7 +83,7 @@ internal static class Tests
                 double worst = 0;
                 int runs = size < 2 ? 40 : 10;
                 float clueShare = 0;
-                int proven = 0;
+                int proven = 0, mostZeros = 0;
                 for (int seed = 0; seed < runs; seed++)
                 {
                     var t = Stopwatch.StartNew();
@@ -91,6 +92,10 @@ internal static class Tests
                     Check(Solver.Solve(p.Grid, p.Clues, out var solved) && solved.SequenceEqual(p.Solution), "lösbar und gleich");
                     Check(p.Loop.Length == p.Solution.Count(b => b), "eine Schleife");
                     Check(p.Loop.Distinct().Count() == p.Loop.Length, "kreuzungsfrei");
+                    // Null = Feld, das die Schlange gar nicht berührt (auch wenn seine Zahl verdeckt ist)
+                    int zeros = p.Grid.Faces.Count(f => !f.Edges.Any(e => p.Solution[e]));
+                    mostZeros = Math.Max(mostZeros, zeros);
+                    Check(zeros <= Puzzle.MaxZeros, $"höchstens {Puzzle.MaxZeros} Nullen: {shape} {size} #{seed} hat {zeros}");
                     clueShare += p.Clues.Count(c => c >= 0) / (float)p.Clues.Length;
                     if (size == 0 && seed < 6)
                     {
@@ -101,7 +106,7 @@ internal static class Tests
                     Console.Write($"  {shape} {size} #{seed} {t.Elapsed.TotalMilliseconds:0} ms    \r");
                 }
                 Console.WriteLine($"{shape} {size}: {g.Faces.Count} Felder, {g.Edges.Count} Wände, {g.Width:0.0}×{g.Height:0.0}, "
-                    + $"Zahlen {clueShare / runs:P0}, im Mittel {watch.Elapsed.TotalMilliseconds / runs:0} ms, höchstens {worst:0} ms, Gegenprobe {proven}");
+                    + $"Zahlen {clueShare / runs:P0}, im Mittel {watch.Elapsed.TotalMilliseconds / runs:0} ms, höchstens {worst:0} ms, Gegenprobe {proven}, Nullen höchstens {mostZeros}");
             }
 
         var languages = new[] { "de", "en" }.Select(code => System.IO.File.ReadAllLines(System.IO.Path.Combine(
