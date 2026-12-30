@@ -30,6 +30,11 @@ aneinander; verdeckte Zahlen mitgezählt.
 Nach dem Ausreißen ist das Wiedereinsetzen 0,3 s lang gesperrt, damit ein nachzuckender Abzug keine Nachbarwand
 zurückholt.
 
+Zeigt man auf eine Wand und drückt den **Stick** in eine beliebige Richtung, leuchtet ihr ganzer Wandzug: alle
+Wände, die über Ecken mit genau zwei Wänden mit ihr verbunden sind.
+
+Im Hauptmenü erklärt **Anleitung** die Regeln und die Tasten.
+
 Eine Zahl wird **rot**, wenn an ihrem Feld weniger Wände stehen, als sie verlangt.
 
 Im Hauptmenü wählt man Feldform (Dreiecke, Vierecke, Cairo-Fünfecke oder Sechsecke), Größe, Musiklautstärke und Sprache (Deutsch oder Englisch, Vorgabe ist die Systemsprache); das Rätsel dahinter ist

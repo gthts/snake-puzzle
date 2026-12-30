@@ -35,6 +35,12 @@ namespace SnakePuzzle.View
         private readonly Material _glowMaterial;
         private readonly Transform _solution, _hoverA, _hoverB, _posts;
         private int _grabbed = -1;
+        // Orientierungshilfe je Spieler: leuchtender Wandzug, neu gebaut nur bei anderer Wand oder neuem Stand
+        private readonly Transform[] _traces = new Transform[2];
+        private readonly (int, int)[] _traced = new (int, int)[2];
+        private readonly int[] _traceLength = new int[2];
+        private Material _traceMaterial;
+        private int _version;
         private float _time, _finale = -1;
 
         public Vector3 World(P p) => Root.TransformPoint(new Vector3(p.X * Scale, 0, p.Y * Scale));
@@ -179,6 +185,38 @@ namespace SnakePuzzle.View
             return best;
         }
 
+        /// <summary>Den Wandzug durch die Wand aufleuchten lassen; -1 löscht ihn.</summary>
+        public void Trace(int player, int edge)
+        {
+            bool on = edge >= 0 && !Board.Removed[edge];
+            if (_traces[player]) _traces[player].gameObject.SetActive(on);
+            if (!on || _traces[player] && _traced[player] == (edge, _version)) return;
+            _traced[player] = (edge, _version);
+            var path = Board.Path(edge);
+            _traceLength[player] = path.Count;
+            var color = player == 0 ? Art.Hex(0xff1fb4, 0.9f) : Art.Hex(0x2458ff, 0.9f);
+            var glow = new MeshBuilder();
+            foreach (int e in path)
+            {
+                var wall = Board.Puzzle.Grid.Edges[e];
+                Vector3 a = Local(wall.A) + Vector3.up * 0.5f * K, b = Local(wall.B) + Vector3.up * 0.5f * K;
+                glow.Tube(a, b, 0.095f * K, 0.095f * K, color, 8, false).Ball(a, 0.12f * K, color, 8).Ball(b, 0.12f * K, color, 8);
+            }
+            if (!_traces[player])
+            {
+                if (!_traceMaterial) _traceMaterial = new Material(Art.Glow);
+                _traces[player] = Art.Node("Wandzug", Root);
+                Art.Attach(_traces[player], glow.Build(), _traceMaterial);
+                return;
+            }
+            var filter = _traces[player].GetComponent<MeshFilter>();
+            Object.Destroy(filter.sharedMesh);
+            filter.sharedMesh = glow.Build();
+        }
+
+        /// <summary>Wände im leuchtenden Zug eines Spielers (für den Selbsttest).</summary>
+        public int TraceLength(int player) => _traces[player] && _traces[player].gameObject.activeSelf ? _traceLength[player] : 0;
+
         public void Hover(int player, int edge)
         {
             var bar = player == 0 ? _hoverA : _hoverB;
@@ -239,6 +277,7 @@ namespace SnakePuzzle.View
 
         private void Refresh()
         {
+            _version++;
             for (int e = 0; e < _walls.Length; e++)
             {
                 var mesh = Board.Removed[e] ? _walls[e].Foundation : _walls[e].Full;
@@ -260,11 +299,14 @@ namespace SnakePuzzle.View
             SolutionShown = false;
             Hover(0, -1);
             Hover(1, -1);
+            Trace(0, -1);
+            Trace(1, -1);
         }
 
         public void Update(float dt)
         {
             _time += dt;
+            if (_traceMaterial) _traceMaterial.SetColor("_Color", new Color(1, 1, 1, 0.75f + 0.25f * Mathf.Sin(_time * 7f)));
             if (_solution.gameObject.activeSelf)
                 _glowMaterial.SetColor("_Color", new Color(1, 1, 1, 0.65f + 0.35f * Mathf.Sin(_time * 5f)));
 
@@ -317,6 +359,7 @@ namespace SnakePuzzle.View
         {
             Object.Destroy(Root.gameObject);
             Object.Destroy(_glowMaterial);
+            if (_traceMaterial) Object.Destroy(_traceMaterial);
         }
     }
 }

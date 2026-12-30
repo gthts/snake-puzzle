@@ -84,7 +84,7 @@ namespace SnakePuzzle.Play
 
         private IEnumerator Click(string label)
         {
-            var panel = new[] { App.Screens.Menu, App.Screens.Pult, App.Screens.Pause, App.Screens.End }.First(p => p.Visible);
+            var panel = new[] { App.Screens.Menu, App.Screens.Pult, App.Screens.Pause, App.Screens.End, App.Screens.Help }.First(p => p.Visible);
             var button = panel.Buttons.First(b => b.Label.text == label);
             yield return Click(button);
         }
@@ -103,6 +103,13 @@ namespace SnakePuzzle.Play
         {
             yield return new WaitForSeconds(2f);
             yield return Shot("01-menue");
+
+            yield return Click("Anleitung");
+            Check(App.State == State.Help, "Anleitung öffnet");
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot("015-anleitung");
+            yield return Click("Zurück");
+            Check(App.State == State.Menu, "Zurück führt ins Hauptmenü");
 
             yield return Click(">");
             Check(App.Shape == Shape.Cairo, "Feldform wechselt nach Eckenzahl");
@@ -146,6 +153,14 @@ namespace SnakePuzzle.Play
             while (board.CanUndo) yield return Tap(Buttons.One);
 
             foreach (int e in spare.Take(12)) yield return Pluck(e, 1.6f);
+            // Orientierungshilfe: die Wand mit dem längsten Zug
+            int longest = Enumerable.Range(0, solution.Length).OrderByDescending(e => board.Path(e).Count).First();
+            Aim(Middle(longest));
+            Hand.Feed(0, Buttons.None, new Vector2(-0.7f, 0.7f)); yield return null; yield return null;
+            Check(board.Path(longest).Count > 1 && App.View.TraceLength(0) == board.Path(longest).Count, $"Stick zeigt den Wandzug ({board.Path(longest).Count} Wände)");
+            yield return Shot("045-wandzug");
+            Press(0); yield return null;
+            Check(App.View.TraceLength(0) == 0, "ohne Stick erlischt der Wandzug");
             yield return Tap(Buttons.X);
             Check(App.View.SolutionShown, "X zeigt die Lösung");
             yield return new WaitForSeconds(1f);
@@ -189,6 +204,11 @@ namespace SnakePuzzle.Play
             yield return Tap(Buttons.Menu);
             yield return Shot("14-pause-english");
             yield return Click("Main menu");
+            yield return Click("How to play");
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot("15-help-english");
+            yield return Tap(Buttons.B);
+            Check(App.State == State.Menu, "B schließt die Anleitung");
             yield return Click(App.Screens.NextLanguage);
             Check(L.Code == "de" && App.Screens.Menu.Buttons.Any(b => b.Label.text == "Spielen"), "zurück auf Deutsch");
 

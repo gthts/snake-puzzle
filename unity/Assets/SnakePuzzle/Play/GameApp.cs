@@ -11,7 +11,7 @@ using Random = UnityEngine.Random;
 
 namespace SnakePuzzle.Play
 {
-    public enum State { Menu, Playing, Paused, Winning, Done }
+    public enum State { Menu, Playing, Paused, Winning, Done, Help }
 
     /// <summary>Spielablauf: Hauptmenü mit Vorschau, Knobeln, Pause, Schlangenfest.</summary>
     public sealed class GameApp : MonoBehaviour
@@ -166,7 +166,7 @@ namespace SnakePuzzle.Play
         {
             if (View == null) return;
             var turn = Quaternion.Euler(0, Yaw, 0);
-            bool menu = State == State.Menu;
+            bool menu = State == State.Menu || State == State.Help;
             var position = turn * new Vector3(0, menu ? 0.02f : 0.01f, menu ? MenuZ : State == State.Winning || State == State.Done ? 1.1f : GameZ);
             float scale = menu ? MenuScale : 1f;
             float t = 1f - Mathf.Exp(-6f * dt);
@@ -211,6 +211,8 @@ namespace SnakePuzzle.Play
         }
 
         public void StartGame() => Show(State.Playing);
+        public void OpenHelp() => Show(State.Help);
+        public void CloseHelp() => Show(State.Menu);
         public void Resume() => Show(State.Playing);
 
         public void OpenPause()
@@ -269,6 +271,7 @@ namespace SnakePuzzle.Play
             Screens.Pult.Visible = state == State.Playing;
             Screens.Pause.Visible = state == State.Paused;
             Screens.End.Visible = state == State.Done;
+            Screens.Help.Visible = state == State.Help;
             foreach (var p in Pointers) { p.Wall = -1; p.Over = null; }
             View.Release();
         }
@@ -321,7 +324,7 @@ namespace SnakePuzzle.Play
             float near = Mathf.Max(6f, half - GameZ + 1.1f);
             Screens.Pult.Root.localPosition = new Vector3(0, 0.62f, -near);
             Screens.End.Root.localPosition = new Vector3(0, 1.3f, -near);
-            var shown = new[] { Screens.Menu, Screens.Pult, Screens.Pause, Screens.End };
+            var shown = new[] { Screens.Menu, Screens.Pult, Screens.Pause, Screens.End, Screens.Help };
             foreach (var panel in shown)
                 if (panel.Visible) panel.Update(dt, Pointers[0].Over ?? Pointers[2].Over ?? Pointers[3].Over, Pointers[1].Over);
         }
@@ -372,7 +375,7 @@ namespace SnakePuzzle.Play
         }
 
         private Panel Front() => State == State.Menu ? Screens.Menu : State == State.Playing ? Screens.Pult
-            : State == State.Paused ? Screens.Pause : State == State.Done ? Screens.End : null;
+            : State == State.Paused ? Screens.Pause : State == State.Done ? Screens.End : State == State.Help ? Screens.Help : null;
 
         private void Operate(Pointer p, int index, float dt)
         {
@@ -380,6 +383,7 @@ namespace SnakePuzzle.Play
             {
                 if (State == State.Playing) { Sound.Play("ui_ok", 0.7f); OpenPause(); return; }
                 if (State == State.Paused) { Sound.Play("ui_ok", 0.7f); Resume(); return; }
+                if (State == State.Help) { Sound.Play("ui_ok", 0.7f); CloseHelp(); return; }
             }
             if (State == State.Playing)
             {
@@ -400,6 +404,11 @@ namespace SnakePuzzle.Play
                 onBoard = true;
                 if (State == State.Playing) wall = View.Nearest(point);
             }
+
+            // Stick beim Zeigen: Orientierungshilfe (in den Menüs blättert der Stick)
+            bool trace = p.Wall < 0 && p.Stick.magnitude > 0.35f;
+            if (index < 2) View.Trace(index, trace ? wall : -1);
+            else if (p.Active || index == 3) View.Trace(0, trace ? wall : -1);
 
             if (p.Wall >= 0) Dragging(p, index, onBoard, point);
             else

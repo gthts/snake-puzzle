@@ -144,6 +144,22 @@ internal static class Tests
         Check(board.Removed.All(r => !r) && !board.Solved, "alles zurück");
         while (board.Redo() >= 0) steps--;
         Check(steps == 0 && board.Solved, "alles wieder vor");
+        var snake = Enumerable.Range(0, board.Removed.Length).Where(e => board.Puzzle.Solution[e]).ToList();
+        Check(board.Path(snake[0]).OrderBy(e => e).SequenceEqual(snake), "Wandzug: in der Lösung der ganze Ring");
+        Check(board.Path(Array.IndexOf(board.Puzzle.Solution, false)).Count == 0, "Wandzug: ausgerissene Wand leer");
+        board.Toggle(snake[0]);
+        Check(board.Path(snake[1]).Count == snake.Count - 1, "Wandzug: offener Ring bis zu beiden Enden");
+        board.Toggle(snake[0]);
+        var full = new Board(board.Puzzle);
+        var graph = board.Puzzle.Grid;
+        for (int e = 0; e < full.Removed.Length; e++)
+        {
+            var path = full.Path(e);
+            // innen haben alle Ecken des Zugs Grad 2; er endet nur an Kreuzungen
+            var ends = path.SelectMany(k => new[] { graph.Edges[k].A, graph.Edges[k].B }).GroupBy(v => v).Where(g => g.Count() == 1).Select(g => g.Key);
+            Check(path.Distinct().Count() == path.Count && ends.All(v => graph.VertexEdges[v].Length != 2), "Wandzug endet an Kreuzungen");
+        }
+
         board.Toggle(Array.IndexOf(board.Puzzle.Solution, true));
         Check(Enumerable.Range(0, board.Puzzle.Grid.Faces.Count).Any(f => board.TooFew(f)) || board.Puzzle.Clues.Any(c => c < 0), "rot bei zu wenigen");
 

@@ -9,7 +9,7 @@ namespace SnakePuzzle.Play
     public sealed class Screens
     {
         public readonly Transform Root;
-        public readonly Panel Menu, Pult, Pause, End;
+        public readonly Panel Menu, Pult, Pause, End, Help;
 
         private readonly TextMesh _shape, _size, _theme;
         /// <summary>Der Knopf „nächste Sprache“ (für den Selbsttest; „>“ gibt es mehrfach).</summary>
@@ -64,14 +64,24 @@ namespace SnakePuzzle.Play
             NextLanguage = Menu.Buttons[Menu.Buttons.Count - 1];
             Menu.Text(L.T("sprache.name"), 0.52f, Color.white, 0.9f, -1.11f, 3.9f);
 
-            Menu.Add(L.T("menue.spielen"), -0.9f, -2.23f, 4.6f, 1.1f, Green, app.StartGame);
-            Menu.Add(L.T("menue.beenden"), 3.0f, -2.23f, 2.4f, 0.8f, Red, app.Quit);
+            Menu.Add(L.T("menue.anleitung"), -3.15f, -2.23f, 2.7f, 0.8f, Violet, app.OpenHelp);
+            Menu.Add(L.T("menue.spielen"), 0.1f, -2.23f, 3.4f, 1.1f, Green, app.StartGame);
+            Menu.Add(L.T("menue.beenden"), 3.2f, -2.23f, 2.4f, 0.8f, Red, app.Quit);
             _theme = Menu.Text("", 0.27f, Art.Hex(0xb9a8e6), 0, -3.1f, 9f);
 
             var trail = Art.Node("Menüschlange", Menu.Root, new Vector3(0, 0, -0.1f));
             trail.localRotation = Quaternion.Euler(-90, 0, 0);
             _mascot = new Snake(trail, new[] { new Vector3(-4.9f, 0, -3.5f), new Vector3(-4.9f, 0, 3.5f), new Vector3(4.9f, 0, 3.5f), new Vector3(4.9f, 0, -3.5f) }, 0.13f, 0.9f)
             { Length = 7f };
+
+            // ---- Anleitung, an der Stelle des Menüs
+            Help = new Panel(Root, "Anleitung", new Vector2(9.8f, 7f), Back, Rim);
+            Help.Root.localPosition = Menu.Root.localPosition;
+            Help.Root.localRotation = Menu.Root.localRotation;
+            Help.Text(L.T("menue.anleitung"), 0.75f, Rim, 0, 2.8f);
+            for (int i = 1; i <= 7; i++)
+                Help.Text(L.T("hilfe." + i), 0.32f, i == 7 ? Cream : Color.white, 0, 2.55f - 0.6f * i, 9.2f);
+            Help.Add(L.T("hilfe.zurueck"), 0, -2.6f, 3.4f, 0.9f, Green, app.CloseHelp);
 
             // ---- Pult während des Spiels
             Pult = new Panel(Root, "Pult", new Vector2(10.4f, 1.55f), Back, Rim);
