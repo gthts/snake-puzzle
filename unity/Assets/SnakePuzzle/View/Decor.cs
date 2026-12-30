@@ -14,6 +14,9 @@ namespace SnakePuzzle.View
         public readonly Transform Root;
         private readonly List<(Transform node, Vector3 home, float phase, int kind)> _alive = new List<(Transform, Vector3, float, int)>();
         private float _time;
+        private readonly Mesh _still;
+        /// <summary>So weit ragt das breiteste Stück (Pyramide, Felsen) von seinem Standort aus.</summary>
+        private const float Reach = 0.95f;
 
         /// <param name="keepClear">Fläche (x, z) des Rätsels, die frei bleibt.</param>
         /// <param name="preview">Fläche der Vorschau im Hauptmenü, ebenfalls frei.</param>
@@ -31,9 +34,9 @@ namespace SnakePuzzle.View
             for (int tries = 0; tries < 900 && spots.Count < 46; tries++)
             {
                 var p = new Vector2(R(-7.3f, 7.3f), R(-7.4f, 8.6f));
-                var clear = new Rect(keepClear.x - 0.55f, keepClear.y - 0.55f, keepClear.width + 1.1f, keepClear.height + 1.1f);
-                var back = new Rect(preview.x - 0.7f, preview.y - 0.7f, preview.width + 1.4f, preview.height + 1.4f);
-                if (clear.Contains(p) || back.Contains(p) || p.y < keepClear.yMin && Mathf.Abs(p.x) < 5.5f) continue;
+                var clear = new Rect(keepClear.x - Reach, keepClear.y - Reach, keepClear.width + 2 * Reach, keepClear.height + 2 * Reach);
+                var back = new Rect(preview.x - Reach, preview.y - Reach, preview.width + 2 * Reach, preview.height + 2 * Reach);
+                if (clear.Contains(p) || back.Contains(p) || p.y < keepClear.yMin && Mathf.Abs(p.x) < Mathf.Max(5.5f, keepClear.xMax + Reach)) continue;
                 if (spots.Exists(q => (q - p).sqrMagnitude < 1.1f)) continue;
                 spots.Add(p);
             }
@@ -71,7 +74,8 @@ namespace SnakePuzzle.View
                 }
             }
             Art.Part("Boden", Root, ground.Build());
-            Art.Part("Schmuck", Root, still.Build());
+            _still = still.Build();
+            Art.Part("Schmuck", Root, _still);
 
             // Eigenleben: Schmetterlinge, Schneeflocken, rollende Steppenläufer, Ballons
             int movers = theme.Walls == WallStyle.Ice ? 40 : theme.Walls == WallStyle.Sandstone ? 2 : 5;
@@ -88,7 +92,7 @@ namespace SnakePuzzle.View
                          .Ball(Vector3.zero, new Vector3(0.025f, 0.03f, 0.12f), Art.Hex(0x2a1d12), 6);
                         break;
                     case WallStyle.Sandstone:
-                        home = new Vector3(0, 0.3f, i == 0 ? 7.4f : -0.5f + keepClear.yMax);
+                        home = new Vector3(0, 0.3f, Mathf.Max(keepClear.yMax, preview.yMax) + 0.65f + 0.8f * i);
                         for (int j = 0; j < 14; j++)
                         {
                             var a = new Vector3(R(-1, 1), R(-1, 1), R(-1, 1)).normalized * 0.3f;
@@ -109,6 +113,19 @@ namespace SnakePuzzle.View
                 var node = Art.Part("Leben", Root, m.Build(), home);
                 _alive.Add((node, home, R(0, 100), (int)theme.Walls));
             }
+        }
+
+        /// <summary>Für den Selbsttest: kein festes Stück und kein Steppenläufer liegt über dem Feld (Weltkoordinaten).</summary>
+        public bool Clear(Bounds field)
+        {
+            bool Over(Vector3 p) => p.x > field.min.x && p.x < field.max.x && p.z > field.min.z && p.z < field.max.z;
+            foreach (var v in _still.vertices)
+                if (Over(Root.TransformPoint(v))) return false;
+            foreach (var (_, home, _, kind) in _alive)
+                if ((WallStyle)kind == WallStyle.Sandstone)
+                    for (float x = -9f; x <= 9f; x += 0.25f)
+                        if (Over(Root.TransformPoint(new Vector3(x, home.y, home.z - 0.3f))) || Over(Root.TransformPoint(new Vector3(x, home.y, home.z + 0.3f)))) return false;
+            return true;
         }
 
         public void Update(float dt)

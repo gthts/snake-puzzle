@@ -180,6 +180,13 @@ namespace SnakePuzzle.Play
                     while (App.State != State.Menu) yield return null;
                     for (int i = 0; i < 8 && (int)App.Shape != shape; i++) App.ChangeShape(1);
                     for (int i = 0; i < 8 && App.Size != size; i++) App.ChangeSize(1);
+                    var covered = new List<string>();
+                    for (int theme = 0; theme < Theme.All.Length; theme++)
+                        foreach (float yaw in new[] { 0f, 90f, 180f, 270f })
+                            if (!App.TestDecor(theme, yaw)) covered.Add($"{Theme.All[theme].Name}/{yaw}");
+                    Check(covered.Count == 0, $"Deko neben dem Feld: {(Shape)shape} {size} {string.Join(" ", covered)}");
+                    // Bilder: Wüste bei den großen Feldern, sonst reihum
+                    App.TestDecor(size >= 2 ? 1 : (shape + size) % Theme.All.Length, 0);
                     App.StartGame();
                     yield return new WaitForSeconds(1f);
                     Check(App.View.Upright, $"alle Wände aufrecht: {(Shape)shape} {size}");

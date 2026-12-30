@@ -113,18 +113,45 @@ namespace SnakePuzzle.Play
         private void Build(Puzzle puzzle)
         {
             View?.Destroy();
-            if (_decor != null) Destroy(_decor.Root.gameObject);
             Snake = null;
             ClearConfetti();
             foreach (var p in Pointers) p.Wall = -1;
             var theme = Theme.All[ThemeIndex];
             View = new BoardView(_world, new Board(puzzle), theme);
-            float w = puzzle.Grid.Width * View.Scale, h = puzzle.Grid.Height * View.Scale;
-            _decor = new Decor(_world, theme, new Rect(-w / 2, GameZ - h / 2, w, h),
-                new Rect(-w * MenuScale / 2, MenuZ - h * MenuScale / 2, w * MenuScale, h * MenuScale), puzzle.Seed);
+            BuildDecor();
             View.Face(Yaw);
             UpdateTexts();
             PlaceBoard(1000f);
+        }
+
+        /// <summary>Schmuck um das Feld, in Blickrichtung des Sitzenden gebaut und mit ihr gedreht.</summary>
+        private void BuildDecor()
+        {
+            if (_decor != null)
+            {
+                _decor.Root.gameObject.SetActive(false);
+                Destroy(_decor.Root.gameObject);
+            }
+            var puzzle = View.Board.Puzzle;
+            bool sideways = Mathf.Abs(Mathf.Sin(Yaw * Mathf.Deg2Rad)) > 0.5f;
+            float w = (sideways ? puzzle.Grid.Height : puzzle.Grid.Width) * View.Scale;
+            float h = (sideways ? puzzle.Grid.Width : puzzle.Grid.Height) * View.Scale;
+            _decor = new Decor(_world, Theme.All[ThemeIndex], new Rect(-w / 2, GameZ - h / 2, w, h),
+                new Rect(-w * MenuScale / 2, MenuZ - h * MenuScale / 2, w * MenuScale, h * MenuScale), puzzle.Seed);
+            _decor.Root.localRotation = Quaternion.Euler(0, Yaw, 0);
+        }
+
+        /// <summary>Für den Selbsttest: Thema und Sitzplatz wählen; meldet, ob das Feld frei von Deko ist.</summary>
+        public bool TestDecor(int theme, float yaw)
+        {
+            ThemeIndex = theme;
+            Yaw = yaw;
+            Build(View.Board.Puzzle);
+            var turn = Quaternion.Euler(0, Yaw, 0);
+            var grid = View.Board.Puzzle.Grid;
+            // Lage im Spiel, unabhängig von der gerade laufenden Überblendung
+            var field = new Bounds(turn * new Vector3(0, 0, GameZ), new Vector3(grid.Width, 1, grid.Height) * View.Scale);
+            return _decor.Clear(field);
         }
 
         private const float GameZ = 0.8f, MenuZ = 4.1f, MenuScale = 0.64f;
@@ -266,6 +293,7 @@ namespace SnakePuzzle.Play
             if (Mathf.Abs(Mathf.DeltaAngle(yaw, Yaw)) < 1f) return;
             Yaw = yaw;
             View.Face(Yaw);
+            BuildDecor();
         }
 
         private void UpdatePanels(float dt)
