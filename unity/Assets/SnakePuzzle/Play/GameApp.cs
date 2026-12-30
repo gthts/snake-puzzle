@@ -310,6 +310,7 @@ namespace SnakePuzzle.Play
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             _rig?.Place();
             Sit();
+            Report();
             ReadWands();
             ReadMouse();
             for (int i = 0; i < Pointers.Length; i++)
@@ -343,6 +344,17 @@ namespace SnakePuzzle.Play
             Yaw = yaw;
             View.Face(Yaw);
             BuildDecor();
+        }
+
+        private float _reportIn;
+
+        /// <summary>Alle paar Sekunden festhalten, was die Brillen sehen (Player.log).</summary>
+        private void Report()
+        {
+            if (_rig == null || (_reportIn -= Time.unscaledDeltaTime) > 0) return;
+            _reportIn = 4f;
+            for (int i = 0; i < 2; i++)
+                if (_rig.Connected(i)) Debug.Log($"SICHT {State}, Richtung {Yaw:F0}: {_rig.Describe(i)}");
         }
 
         private void UpdatePanels(float dt)

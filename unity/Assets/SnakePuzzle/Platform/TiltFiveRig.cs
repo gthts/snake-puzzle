@@ -108,6 +108,18 @@ namespace SnakePuzzle.Platform
             }
         }
 
+        /// <summary>Für das Protokoll: was diese Brille über Brett und eigenen Ort meldet.</summary>
+        public string Describe(int player)
+        {
+            TiltFive.GameBoard.TryGetGameboardType(Index(player), out var type);
+            var size = "?";
+            if (TiltFive.GameBoard.TryGetGameboardExtents(type, out var x))
+                size = x.GetPhysicalCenterPositionInGameboardSpace().ToString("F3");
+            var eye = TryEye(player, out var at) ? at.ToString("F1") : "-";
+            return $"Brille {player + 1}: Brett {type}, Mitte {size}, {UnitsPerMeter(player):F2} Einheiten/m, "
+                + $"verschoben {_boards[player].transform.position.ToString("F2")}, Auge {eye}";
+        }
+
         private float UnitsPerMeter(int player)
         {
             var board = _boards[player];
