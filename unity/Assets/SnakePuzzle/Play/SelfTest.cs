@@ -182,6 +182,7 @@ namespace SnakePuzzle.Play
                     for (int i = 0; i < 8 && App.Size != size; i++) App.ChangeSize(1);
                     App.StartGame();
                     yield return new WaitForSeconds(1f);
+                    Check(App.View.Upright, $"alle Wände aufrecht: {(Shape)shape} {size}");
                     yield return Shot($"10-{(Shape)shape}-{size}-{App.ThemeIndex}");
                     App.ToMenu();
                 }

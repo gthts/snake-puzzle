@@ -9,7 +9,8 @@ namespace SnakePuzzle.View
     {
         /// <summary>Höhe, in der der Stab die Wände trifft.</summary>
         public const float AimHeight = 0.22f;
-        private const float GhostAlpha = 0.2f;
+        private const float GhostAlpha = 0.42f;
+        private static readonly Color GhostGrey = new Color(0.56f, 0.56f, 0.6f);
 
         public readonly Transform Root;
         public readonly Board Board;
@@ -83,8 +84,8 @@ namespace SnakePuzzle.View
             for (int v = 0; v < grid.Vertices.Count; v++) theme.Knob(posts, Local(v), K);
             _posts = Art.Part("Pfosten", Root, posts.Build());
 
-            _ghost = new Material(Art.Blend);
-            _ghost.SetColor("_Color", new Color(1, 1, 1, GhostAlpha));
+            _ghost = new Material(Resources.Load<Shader>("Shader/Ghost"));
+            Tint(GhostAlpha);
             _glowMaterial = new Material(Art.Glow);
             var meshes = new Dictionary<(int, int), Mesh>();
             _walls = new Wall[grid.Edges.Count];
@@ -97,7 +98,8 @@ namespace SnakePuzzle.View
                 var wall = new Wall
                 {
                     Home = (a + b) / 2,
-                    Turn = Quaternion.FromToRotation(Vector3.right, b - a),
+                    // Nur um die Hochachse: FromToRotation stellt Wände, die genau nach -x laufen, auf den Kopf.
+                    Turn = Quaternion.Euler(0, -Mathf.Atan2(b.z - a.z, b.x - a.x) * Mathf.Rad2Deg, 0),
                     Length = length
                 };
                 wall.Node = Art.Part("Wand", Root, mesh, wall.Home);
@@ -123,6 +125,11 @@ namespace SnakePuzzle.View
             _hoverB.gameObject.SetActive(false);
             Refresh();
         }
+
+        private void Tint(float alpha) => _ghost.SetColor("_Color", new Color(GhostGrey.r, GhostGrey.g, GhostGrey.b, alpha));
+
+        /// <summary>Für den Selbsttest: keine Wand steht schief oder unter dem Boden.</summary>
+        public bool Upright => System.Array.TrueForAll(_walls, w => (w.Turn * Vector3.up).y > 0.999f);
 
         private static Mesh Shine(Color c) =>
             new MeshBuilder().Box(Vector3.zero, new Vector3(1, 0.035f, 0.3f), new Color(c.r, c.g, c.b, 0.75f)).Build();
@@ -288,7 +295,7 @@ namespace SnakePuzzle.View
             if (_finale < 0) return;
             _finale += dt;
             float fade = Mathf.Clamp01(_finale / 1.2f);
-            _ghost.SetColor("_Color", new Color(1, 1, 1, GhostAlpha * (1 - fade)));
+            Tint(GhostAlpha * (1 - fade));
             for (int e = 0; e < _walls.Length; e++)
                 if (!Board.Removed[e])
                     _walls[e].Node.localScale = new Vector3(1, Mathf.Lerp(1, 0.22f, fade), 1);
