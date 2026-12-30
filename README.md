@@ -18,7 +18,7 @@ anderen Wände aus.
 | Tilt-Five-Stab | Maus / Tastatur | Wirkung |
 |---|---|---|
 | zeigen, Abzug halten, ziehen, loslassen | linke Taste ziehen | Wand ausreißen |
-| Abzug auf den Schemen einer Wand | Klick | Wand wieder einsetzen |
+| Abzug auf die Grundmauer einer Wand | Klick | Wand wieder einsetzen |
 | 1 / 2 (halten wiederholt) | 1 / 2 | zurück / vor, beliebig weit |
 | X | X | Lösung ein- und ausblenden |
 | Menütaste (T5) oder B | Esc | Pause |
@@ -26,15 +26,15 @@ anderen Wände aus.
 
 Eine Zahl wird **rot**, wenn an ihrem Feld weniger Wände stehen, als sie verlangt.
 
-Im Hauptmenü wählt man Feldform (Waben oder Cairo-Fünfecke), Größe und Musiklautstärke; das Rätsel dahinter ist
+Im Hauptmenü wählt man Feldform (Dreiecke, Vierecke, Cairo-Fünfecke oder Sechsecke), Größe und Musiklautstärke; das Rätsel dahinter ist
 schon das, was man spielt. Jedes Rätsel hat genau eine Lösung und lässt sich ohne Raten erschließen.
 
-| Größe | Waben | Fünfecke |
-|---|---|---|
-| Klein | 16 | 24 |
-| Mittel | 30 | 40 |
-| Groß | 56 | 84 |
-| Riesig | 90 | 144 |
+| Größe | Dreiecke | Vierecke | Fünfecke | Sechsecke |
+|---|---|---|---|---|
+| Klein | 15 | 16 | 24 | 16 |
+| Mittel | 28 | 36 | 40 | 30 |
+| Groß | 54 | 64 | 84 | 56 |
+| Riesig | 91 | 100 | 144 | 90 |
 
 ## Aufbau
 
@@ -50,7 +50,7 @@ unity/Assets/SnakePuzzle/
 unity/Assets/Resources/Klang/      Musik und Geräusche (von voice-magic)
 ```
 
-Neue Feldform (Dreiecke, Vierecke, Kites): in `Sim/Grid.cs` einen Erbauer ergänzen, der die Felder als Vielecke
+Neue Feldform (etwa Kites): in `Sim/Grid.cs` einen Erbauer ergänzen, der die Felder als Vielecke
 liefert, und in `Play/Screens.cs` einen Namen. Erzeugung, Löser und Darstellung arbeiten auf jedem solchen Netz.
 
 ## Entwicklung (PowerShell, im Projektordner)

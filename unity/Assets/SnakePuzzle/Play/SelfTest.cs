@@ -101,7 +101,7 @@ namespace SnakePuzzle.Play
             yield return Shot("01-menue");
 
             yield return Click(">");
-            Check(App.Shape == Shape.Cairo, "Feldform wechselt");
+            Check(App.Shape == Shape.Cairo, "Feldform wechselt nach Eckenzahl");
             yield return new WaitForSeconds(0.6f);
             yield return Shot("02-menue-fuenfecke");
             yield return Click("Spielen");
@@ -119,7 +119,7 @@ namespace SnakePuzzle.Play
             yield return Pluck(spare[0], 1.6f, "04-ziehen");
             Check(board.Removed[spare[0]], "Ziehen reißt die Wand aus");
             yield return Pluck(spare[0], 0f);
-            Check(!board.Removed[spare[0]], "Schemen antippen setzt sie wieder ein");
+            Check(!board.Removed[spare[0]], "Grundmauer antippen setzt sie wieder ein");
 
             int clued = Enumerable.Range(0, board.Puzzle.Clues.Length).First(f => board.Puzzle.Clues[f] >= 2);
             var around = board.Puzzle.Grid.Faces[clued].Edges;
@@ -175,7 +175,7 @@ namespace SnakePuzzle.Play
             // Alle Formen und Größen samt Themen ansehen
             yield return Click(">");
             for (int size = 0; size < Grid.SizeCount; size++)
-                for (int shape = 0; shape < 2; shape++)
+                for (int shape = 0; shape < 4; shape++)
                 {
                     while (App.State != State.Menu) yield return null;
                     for (int i = 0; i < 8 && (int)App.Shape != shape; i++) App.ChangeShape(1);

@@ -9,9 +9,7 @@ namespace SnakePuzzle.View
     {
         /// <summary>Höhe, in der der Stab die Wände trifft.</summary>
         public const float AimHeight = 0.22f;
-        private const float GhostAlpha = 0.42f;
-        private static readonly Color GhostGrey = new Color(0.56f, 0.56f, 0.6f);
-
+        
         public readonly Transform Root;
         public readonly Board Board;
         public readonly Theme Theme;
@@ -21,7 +19,8 @@ namespace SnakePuzzle.View
         private sealed class Wall
         {
             public Transform Node;
-            public MeshRenderer Renderer;
+            public MeshFilter Filter;
+            public Mesh Full, Foundation;
             public Vector3 Home;
             public Quaternion Turn;
             public float Length, Wobble, Drop, Shown = 1f;
@@ -33,7 +32,7 @@ namespace SnakePuzzle.View
         private readonly TextMesh[] _numbers;
         private readonly bool[] _red;
         private readonly List<Flyer> _flyers = new List<Flyer>();
-        private readonly Material _ghost, _glowMaterial;
+        private readonly Material _glowMaterial;
         private readonly Transform _solution, _hoverA, _hoverB, _posts;
         private int _grabbed = -1;
         private float _time, _finale = -1;
@@ -58,6 +57,7 @@ namespace SnakePuzzle.View
             var floor = new MeshBuilder { Grain = theme.Ground };
             var discs = new MeshBuilder { Grain = Grain.Plain };
             var random = new System.Random(puzzle.Seed);
+            float room = grid.Shape == Shape.Triangle ? 0.74f : grid.Shape == Shape.Cairo ? 0.92f : 1f;
             _numbers = new TextMesh[grid.Faces.Count];
             _red = new bool[grid.Faces.Count];
             for (int f = 0; f < grid.Faces.Count; f++)
@@ -73,8 +73,8 @@ namespace SnakePuzzle.View
                 floor.Polygon(points, 0.02f, Color.Lerp(theme.CellA, theme.CellB, (float)random.NextDouble()));
                 if (puzzle.Clues[f] < 0) continue;
                 // Die Zahl bekommt eine helle Scheibe, damit sie sich auf jedem Untergrund liest.
-                discs.Ring(new Vector3(center.x, 0.035f, center.y), 0, 0.24f * Scale * (grid.Shape == Shape.Cairo ? 0.92f : 1f), theme.Disc, theme.Disc, 24);
-                _numbers[f] = Art.Label(Root, puzzle.Clues[f].ToString(), 0.4f * Scale, theme.Number, new Vector3(center.x, 0.06f, center.y));
+                discs.Ring(new Vector3(center.x, 0.035f, center.y), 0, 0.24f * Scale * room, theme.Disc, theme.Disc, 24);
+                _numbers[f] = Art.Label(Root, puzzle.Clues[f].ToString(), 0.4f * Scale * Mathf.Min(1f, room * 1.08f), theme.Number, new Vector3(center.x, 0.06f, center.y));
                 _numbers[f].transform.localRotation = Quaternion.Euler(90, 0, 0);
             }
             Art.Part("Felder", Root, floor.Build());
@@ -84,10 +84,9 @@ namespace SnakePuzzle.View
             for (int v = 0; v < grid.Vertices.Count; v++) theme.Knob(posts, Local(v), K);
             _posts = Art.Part("Pfosten", Root, posts.Build());
 
-            _ghost = new Material(Resources.Load<Shader>("Shader/Ghost"));
-            Tint(GhostAlpha);
             _glowMaterial = new Material(Art.Glow);
             var meshes = new Dictionary<(int, int), Mesh>();
+            var bases = new Dictionary<int, Mesh>();
             _walls = new Wall[grid.Edges.Count];
             for (int e = 0; e < _walls.Length; e++)
             {
@@ -95,6 +94,7 @@ namespace SnakePuzzle.View
                 float length = (b - a).magnitude;
                 var key = (Mathf.RoundToInt(length * 100), random.Next(3));
                 if (!meshes.TryGetValue(key, out var mesh)) meshes[key] = mesh = theme.Wall3D(length, K, key.Item2);
+                if (!bases.TryGetValue(key.Item1, out var foundation)) bases[key.Item1] = foundation = Foundation(length, K);
                 var wall = new Wall
                 {
                     Home = (a + b) / 2,
@@ -104,7 +104,9 @@ namespace SnakePuzzle.View
                 };
                 wall.Node = Art.Part("Wand", Root, mesh, wall.Home);
                 wall.Node.localRotation = wall.Turn;
-                wall.Renderer = wall.Node.GetComponent<MeshRenderer>();
+                wall.Filter = wall.Node.GetComponent<MeshFilter>();
+                wall.Full = mesh;
+                wall.Foundation = foundation;
                 _walls[e] = wall;
             }
 
@@ -126,7 +128,17 @@ namespace SnakePuzzle.View
             Refresh();
         }
 
-        private void Tint(float alpha) => _ghost.SetColor("_Color", new Color(GhostGrey.r, GhostGrey.g, GhostGrey.b, alpha));
+        /// <summary>Was von einer ausgerissenen Wand bleibt: eine flache Reihe grauer Grundsteine.</summary>
+        private static Mesh Foundation(float length, float k)
+        {
+            var b = new MeshBuilder { Grain = Grain.Stone };
+            float l = length - 0.22f * k;
+            int stones = Mathf.Max(3, Mathf.RoundToInt(l / (0.24f * k)));
+            for (int i = 0; i < stones; i++)
+                b.Box(new Vector3(-l / 2 + l * (i + 0.5f) / stones, 0.04f * k, 0), new Vector3(l / stones - 0.035f, 0.08f * k, (i % 2 == 0 ? 0.14f : 0.12f) * k),
+                      i % 2 == 0 ? Art.Hex(0x8d8f97) : Art.Hex(0xa2a4ac));
+            return b.Build();
+        }
 
         /// <summary>Für den Selbsttest: keine Wand steht schief oder unter dem Boden.</summary>
         public bool Upright => System.Array.TrueForAll(_walls, w => (w.Turn * Vector3.up).y > 0.999f);
@@ -208,7 +220,6 @@ namespace SnakePuzzle.View
             if (Board.Removed[edge])
             {
                 var copy = Object.Instantiate(w.Node.gameObject, Root).transform;
-                copy.GetComponent<MeshRenderer>().sharedMaterial = Art.Toon;
                 var dir = Root.InverseTransformVector(pull);
                 dir.y = 0;
                 dir = dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward;
@@ -230,8 +241,8 @@ namespace SnakePuzzle.View
         {
             for (int e = 0; e < _walls.Length; e++)
             {
-                var material = Board.Removed[e] ? _ghost : Art.Toon;
-                if (_walls[e].Renderer.sharedMaterial != material) _walls[e].Renderer.sharedMaterial = material;
+                var mesh = Board.Removed[e] ? _walls[e].Foundation : _walls[e].Full;
+                if (_walls[e].Filter.sharedMesh != mesh) _walls[e].Filter.sharedMesh = mesh;
             }
             for (int f = 0; f < _numbers.Length; f++)
             {
@@ -242,7 +253,7 @@ namespace SnakePuzzle.View
             }
         }
 
-        /// <summary>Gelöst: Schemen verschwinden, die Schlangenwände sinken zum Weg ab.</summary>
+        /// <summary>Gelöst: die Grundmauern verschwinden, die Schlangenwände sinken zum Weg ab.</summary>
         public void StartFinale()
         {
             _finale = 0;
@@ -295,17 +306,16 @@ namespace SnakePuzzle.View
             if (_finale < 0) return;
             _finale += dt;
             float fade = Mathf.Clamp01(_finale / 1.2f);
-            Tint(GhostAlpha * (1 - fade));
             for (int e = 0; e < _walls.Length; e++)
-                if (!Board.Removed[e])
-                    _walls[e].Node.localScale = new Vector3(1, Mathf.Lerp(1, 0.22f, fade), 1);
+                _walls[e].Node.localScale = Board.Removed[e]
+                    ? new Vector3(1 - fade, 1 - fade, 1 - fade)
+                    : new Vector3(1, Mathf.Lerp(1, 0.22f, fade), 1);
             _posts.localScale = new Vector3(1, Mathf.Lerp(1, 0.25f, fade), 1);
         }
 
         public void Destroy()
         {
             Object.Destroy(Root.gameObject);
-            Object.Destroy(_ghost);
             Object.Destroy(_glowMaterial);
         }
     }

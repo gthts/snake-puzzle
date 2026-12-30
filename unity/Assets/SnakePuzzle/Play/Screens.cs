@@ -8,7 +8,7 @@ namespace SnakePuzzle.Play
     /// <summary>Alle Schilder: Hauptmenü mit Titel, Pult im Spiel, Pause und Siegerschild.</summary>
     public sealed class Screens
     {
-        public static readonly string[] ShapeNames = { "Waben", "Fünfecke" };
+        public static readonly string[] ShapeNames = { "Dreiecke", "Vierecke", "Fünfecke", "Sechsecke" };
         public static readonly string[] SizeNames = { "Klein", "Mittel", "Groß", "Riesig" };
 
         public readonly Transform Root;
@@ -118,7 +118,7 @@ namespace SnakePuzzle.Play
             _shape.text = ShapeNames[shape];
             _size.text = SizeNames[size] + " · " + fields + " Felder";
             Art.Fit(_size, 3.9f);
-            _theme.text = "Thema: " + theme + "      bald auch: Dreiecke · Vierecke · Kites";
+            _theme.text = "Thema: " + theme + "      bald auch: Kites";
             Art.Fit(_theme, 9f);
             for (int i = 0; i < 10; i++)
             {

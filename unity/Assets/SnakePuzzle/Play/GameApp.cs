@@ -18,6 +18,7 @@ namespace SnakePuzzle.Play
     {
         /// <summary>So weit (Spieleinheiten, 20 je Meter) muss gezogen werden, bis eine Wand reißt.</summary>
         public const float Pull = 0.8f;
+        private static readonly int Shapes = Screens.ShapeNames.Length;
 
         public State State { get; private set; }
         public BoardView View { get; private set; }
@@ -92,7 +93,9 @@ namespace SnakePuzzle.Play
             _confettiMeshes = new[] { 0xff5a6a, 0xffd23f, 0x5ad86a, 0x4fb8ff, 0xd070ff }
                 .Select(c => new MeshBuilder { Grain = Grain.Plain }.Box(Vector3.zero, new Vector3(0.22f, 0.03f, 0.13f), Art.Hex(c)).Build()).ToArray();
 
-            Shape = (Shape)Mathf.Clamp(TestRun ? 0 : PlayerPrefs.GetInt("form", 0), 0, 1);
+            // "form" bis 1.0.x: 0 = Sechsecke, 1 = Fünfecke
+            var old = PlayerPrefs.GetInt("form", 0) == 1 ? Shape.Cairo : Shape.Honeycomb;
+            Shape = TestRun ? Shape.Square : (Shape)Mathf.Clamp(PlayerPrefs.GetInt("feld", (int)old), 0, Shapes - 1);
             Size = Mathf.Clamp(TestRun ? 1 : PlayerPrefs.GetInt("groesse", 1), 0, Grid.SizeCount - 1);
             ThemeIndex = TestRun ? 0 : Random.Range(0, Theme.All.Length);
             NewPuzzle(Seed());
@@ -146,8 +149,8 @@ namespace SnakePuzzle.Play
 
         public void ChangeShape(int step)
         {
-            Shape = (Shape)(((int)Shape + step + 2) % 2);
-            if (!TestRun) PlayerPrefs.SetInt("form", (int)Shape);
+            Shape = (Shape)(((int)Shape + step + Shapes) % Shapes);
+            if (!TestRun) PlayerPrefs.SetInt("feld", (int)Shape);
             NewPuzzle(Seed());
         }
 

@@ -69,13 +69,14 @@ internal static class Tests
 
     private static int Main(string[] args)
     {
-        foreach (Shape shape in new[] { Shape.Honeycomb, Shape.Cairo })
+        foreach (Shape shape in (Shape[])Enum.GetValues(typeof(Shape)))
             for (int size = 0; size < Grid.SizeCount; size++)
             {
                 var g = Grid.Create(shape, size);
                 // Eulerscher Polyedersatz: ebener, zusammenhängender Graph
                 Check(g.Vertices.Count - g.Edges.Count + g.Faces.Count == 1, $"Euler {shape} {size}");
-                Check(g.Faces.All(f => f.Vertices.Length == (shape == Shape.Cairo ? 5 : 6)), "Eckenzahl");
+                int corners = shape == Shape.Triangle ? 3 : shape == Shape.Square ? 4 : shape == Shape.Cairo ? 5 : 6;
+                Check(g.Faces.All(f => f.Vertices.Length == corners), $"Eckenzahl {shape} {size}");
 
                 var watch = Stopwatch.StartNew();
                 double worst = 0;

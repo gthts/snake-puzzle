@@ -3,8 +3,8 @@ using System.Collections.Generic;
 
 namespace SnakePuzzle.Sim
 {
-    /// <summary>Feldformen. Weitere (Dreiecke, Vierecke, Kites) kommen als weitere Erbauer dazu.</summary>
-    public enum Shape { Honeycomb, Cairo }
+    /// <summary>Feldformen, nach Eckenzahl geordnet. Weitere (etwa Kites) kommen als weitere Erbauer dazu.</summary>
+    public enum Shape { Triangle, Square, Cairo, Honeycomb }
 
     public struct P
     {
@@ -44,7 +44,17 @@ namespace SnakePuzzle.Sim
         public static Grid Create(Shape shape, int size)
         {
             var g = new Grid { Shape = shape };
-            if (shape == Shape.Honeycomb)
+            if (shape == Shape.Triangle)
+            {
+                int[] w = { 3, 4, 5, 7 }, h = { 3, 4, 6, 7 };
+                g.Triangles(w[size], h[size]);
+            }
+            else if (shape == Shape.Square)
+            {
+                int[] n = { 4, 6, 8, 10 };
+                g.Squares(n[size]);
+            }
+            else if (shape == Shape.Honeycomb)
             {
                 int[] w = { 4, 6, 8, 10 }, h = { 4, 5, 7, 9 };
                 g.Honeycomb(w[size], h[size]);
@@ -56,6 +66,34 @@ namespace SnakePuzzle.Sim
             }
             g.Finish();
             return g;
+        }
+
+        /// <summary>
+        /// Gleichseitige Dreiecke in Reihen: abwechselnd unten und oben breit, mit je 2 × Spalten − 1 Dreiecken.
+        /// </summary>
+        private void Triangles(int columns, int rows)
+        {
+            float height = (float)Math.Sqrt(3) / 2;
+            for (int row = 0; row < rows; row++)
+            {
+                bool wide = row % 2 == 0; // breite Seite unten
+                float y = row * height, bottom = wide ? 0f : 0.5f, top = wide ? 0.5f : 0f;
+                for (int i = 0; i < 2 * columns - 1; i++)
+                {
+                    float x = i * 0.5f;
+                    bool up = (i % 2 == 0) == wide;
+                    AddFace(up
+                        ? new List<P> { new P(x, y), new P(x + 1, y), new P(x + 0.5f, y + height) }
+                        : new List<P> { new P(x + 0.5f, y), new P(x + 1, y + height), new P(x, y + height) });
+                }
+            }
+        }
+
+        private void Squares(int n)
+        {
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                    AddFace(new List<P> { new P(x, y), new P(x + 1, y), new P(x + 1, y + 1), new P(x, y + 1) });
         }
 
         /// <summary>Waben mit Spitze nach oben, jede zweite Reihe um eine halbe Wabe versetzt.</summary>
