@@ -8,13 +8,12 @@ namespace SnakePuzzle.Play
     /// <summary>Alle Schilder: Hauptmenü mit Titel, Pult im Spiel, Pause und Siegerschild.</summary>
     public sealed class Screens
     {
-        public static readonly string[] ShapeNames = { "Dreiecke", "Vierecke", "Fünfecke", "Sechsecke" };
-        public static readonly string[] SizeNames = { "Klein", "Mittel", "Groß", "Riesig" };
-
         public readonly Transform Root;
         public readonly Panel Menu, Pult, Pause, End;
 
         private readonly TextMesh _shape, _size, _theme;
+        /// <summary>Der Knopf „nächste Sprache“ (für den Selbsttest; „>“ gibt es mehrfach).</summary>
+        public readonly Panel.Button NextLanguage;
         private readonly Transform[] _volume = new Transform[10], _pauseVolume = new Transform[10];
         private readonly Transform[] _letters;
         private readonly Vector3[] _letterHome;
@@ -49,24 +48,25 @@ namespace SnakePuzzle.Play
                 _letterHome[i] = home;
             }
 
-            Menu.Text("Feld", 0.45f, Cream, -3.4f, 1.3f);
-            Menu.Add("<", -1.7f, 1.3f, 0.8f, 0.8f, Blue, () => app.ChangeShape(-1));
-            _shape = Menu.Text("", 0.55f, Color.white, 0.9f, 1.3f);
-            Menu.Add(">", 3.5f, 1.3f, 0.8f, 0.8f, Blue, () => app.ChangeShape(1));
+            void Row(string key, float y, Color color, Action<int> step, string less, string more)
+            {
+                Menu.Text(L.T(key), 0.45f, Cream, -3.4f, y, 1.9f);
+                Menu.Add(less, -1.7f, y, 0.8f, 0.75f, color, () => step(-1));
+                Menu.Add(more, 3.5f, y, 0.8f, 0.75f, color, () => step(1));
+            }
+            Row("menue.feld", 1.5f, Blue, app.ChangeShape, "<", ">");
+            _shape = Menu.Text("", 0.55f, Color.white, 0.9f, 1.5f);
+            Row("menue.groesse", 0.63f, Blue, app.ChangeSize, "<", ">");
+            _size = Menu.Text("", 0.52f, Color.white, 0.9f, 0.63f);
+            Row("menue.musik", -0.24f, Violet, app.ChangeVolume, "−", "+");
+            Bars(Menu, _volume, -0.72f, -0.24f);
+            Row("menue.sprache", -1.11f, Orange, app.ChangeLanguage, "<", ">");
+            NextLanguage = Menu.Buttons[Menu.Buttons.Count - 1];
+            Menu.Text(L.T("sprache.name"), 0.52f, Color.white, 0.9f, -1.11f, 3.9f);
 
-            Menu.Text("Größe", 0.45f, Cream, -3.4f, 0.3f);
-            Menu.Add("<", -1.7f, 0.3f, 0.8f, 0.8f, Blue, () => app.ChangeSize(-1));
-            _size = Menu.Text("", 0.52f, Color.white, 0.9f, 0.3f);
-            Menu.Add(">", 3.5f, 0.3f, 0.8f, 0.8f, Blue, () => app.ChangeSize(1));
-
-            Menu.Text("Musik", 0.45f, Cream, -3.4f, -0.7f);
-            Menu.Add("−", -1.7f, -0.7f, 0.8f, 0.8f, Violet, () => app.ChangeVolume(-1));
-            Bars(Menu, _volume, -0.72f, -0.7f);
-            Menu.Add("+", 3.5f, -0.7f, 0.8f, 0.8f, Violet, () => app.ChangeVolume(1));
-
-            Menu.Add("Spielen", -0.9f, -1.95f, 4.6f, 1.15f, Green, app.StartGame);
-            Menu.Add("Beenden", 3.0f, -1.95f, 2.4f, 0.8f, Red, app.Quit);
-            _theme = Menu.Text("", 0.27f, Art.Hex(0xb9a8e6), 0, -2.95f, 9f);
+            Menu.Add(L.T("menue.spielen"), -0.9f, -2.23f, 4.6f, 1.1f, Green, app.StartGame);
+            Menu.Add(L.T("menue.beenden"), 3.0f, -2.23f, 2.4f, 0.8f, Red, app.Quit);
+            _theme = Menu.Text("", 0.27f, Art.Hex(0xb9a8e6), 0, -3.1f, 9f);
 
             var trail = Art.Node("Menüschlange", Menu.Root, new Vector3(0, 0, -0.1f));
             trail.localRotation = Quaternion.Euler(-90, 0, 0);
@@ -76,32 +76,32 @@ namespace SnakePuzzle.Play
             // ---- Pult während des Spiels
             Pult = new Panel(Root, "Pult", new Vector2(10.4f, 1.55f), Back, Rim);
             Pult.Root.localRotation = Quaternion.Euler(50, 0, 0);
-            Pult.Text("Abzug halten und ziehen: Wand ausreißen", 0.31f, Cream, 0, 0.47f, 9.8f);
-            Pult.Add("1  Zurück", -3.75f, -0.2f, 2.3f, 0.78f, Blue, app.Undo);
-            Pult.Add("2  Vor", -1.25f, -0.2f, 2.3f, 0.78f, Blue, app.Redo);
-            Pult.Add("X  Lösung", 1.25f, -0.2f, 2.3f, 0.78f, Orange, app.ToggleSolution);
-            Pult.Add("Menü", 3.75f, -0.2f, 2.3f, 0.78f, Violet, app.OpenPause);
+            Pult.Text(L.T("pult.hilfe"), 0.31f, Cream, 0, 0.47f, 9.8f);
+            Pult.Add(L.T("pult.zurueck"), -3.75f, -0.2f, 2.3f, 0.78f, Blue, app.Undo);
+            Pult.Add(L.T("pult.vor"), -1.25f, -0.2f, 2.3f, 0.78f, Blue, app.Redo);
+            Pult.Add(L.T("pult.loesung"), 1.25f, -0.2f, 2.3f, 0.78f, Orange, app.ToggleSolution);
+            Pult.Add(L.T("pult.menue"), 3.75f, -0.2f, 2.3f, 0.78f, Violet, app.OpenPause);
 
             // ---- Pause
             Pause = new Panel(Root, "Pause", new Vector2(6.6f, 6.6f), Back, Rim);
             Pause.Root.localPosition = new Vector3(0, 2.3f, -3.8f);
             Pause.Root.localRotation = Quaternion.Euler(55, 0, 0);
-            Pause.Text("Pause", 0.75f, Rim, 0, 2.6f);
-            Pause.Add("Weiter", 0, 1.55f, 4.8f, 0.85f, Green, app.Resume);
-            Pause.Add("Neu anfangen", 0, 0.5f, 4.8f, 0.85f, Blue, app.Again);
-            Pause.Add("Neues Puzzle", 0, -0.55f, 4.8f, 0.85f, Orange, app.NewOne);
+            Pause.Text(L.T("pause.titel"), 0.75f, Rim, 0, 2.6f);
+            Pause.Add(L.T("pause.weiter"), 0, 1.55f, 4.8f, 0.85f, Green, app.Resume);
+            Pause.Add(L.T("pause.neu"), 0, 0.5f, 4.8f, 0.85f, Blue, app.Again);
+            Pause.Add(L.T("raetsel.neu"), 0, -0.55f, 4.8f, 0.85f, Orange, app.NewOne);
             Pause.Add("−", -2.5f, -1.6f, 0.75f, 0.75f, Violet, () => app.ChangeVolume(-1));
             Bars(Pause, _pauseVolume, -1.6f, -1.6f);
             Pause.Add("+", 2.5f, -1.6f, 0.75f, 0.75f, Violet, () => app.ChangeVolume(1));
-            Pause.Add("Hauptmenü", 0, -2.65f, 4.8f, 0.85f, Red, app.ToMenu);
+            Pause.Add(L.T("hauptmenue"), 0, -2.65f, 4.8f, 0.85f, Red, app.ToMenu);
 
             // ---- nach dem Sieg
             End = new Panel(Root, "Geschafft", new Vector2(10.2f, 3f), Back, Rim);
             End.Root.localRotation = Quaternion.Euler(52, 0, 0);
-            End.Text("Geschafft!", 0.85f, Rim, 0, 0.75f);
-            End.Add("Nochmal", -3.3f, -0.6f, 3f, 0.95f, Blue, app.Again);
-            End.Add("Neues Puzzle", 0, -0.6f, 3.2f, 0.95f, Green, app.NewOne);
-            End.Add("Hauptmenü", 3.3f, -0.6f, 3f, 0.95f, Red, app.ToMenu);
+            End.Text(L.T("ende.titel"), 0.85f, Rim, 0, 0.75f);
+            End.Add(L.T("ende.nochmal"), -3.3f, -0.6f, 3f, 0.95f, Blue, app.Again);
+            End.Add(L.T("raetsel.neu"), 0, -0.6f, 3.2f, 0.95f, Green, app.NewOne);
+            End.Add(L.T("hauptmenue"), 3.3f, -0.6f, 3f, 0.95f, Red, app.ToMenu);
         }
 
         private static void Bars(Panel panel, Transform[] bars, float left, float y)
@@ -113,12 +113,13 @@ namespace SnakePuzzle.Play
             }
         }
 
-        public void Show(int shape, int size, int fields, string theme, float volume)
+        public void Show(int shape, int size, int fields, int theme, float volume)
         {
-            _shape.text = ShapeNames[shape];
-            _size.text = SizeNames[size] + " · " + fields + " Felder";
+            _shape.text = L.T("form." + shape);
+            Art.Fit(_shape, 3.9f);
+            _size.text = L.T("menue.felder", L.T("groesse." + size), fields);
             Art.Fit(_size, 3.9f);
-            _theme.text = "Thema: " + theme + "      bald auch: Kites";
+            _theme.text = L.T("menue.fuss", L.T("thema." + theme));
             Art.Fit(_theme, 9f);
             for (int i = 0; i < 10; i++)
             {

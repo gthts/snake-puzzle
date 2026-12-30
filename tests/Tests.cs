@@ -104,6 +104,15 @@ internal static class Tests
                     + $"Zahlen {clueShare / runs:P0}, im Mittel {watch.Elapsed.TotalMilliseconds / runs:0} ms, höchstens {worst:0} ms, Gegenprobe {proven}");
             }
 
+        var languages = new[] { "de", "en" }.Select(code => System.IO.File.ReadAllLines(System.IO.Path.Combine(
+            AppContext.BaseDirectory, "..", "..", "unity", "Assets", "Resources", "Sprachen", code + ".txt"))
+            .Where(l => l.Length > 0 && l[0] != '#')
+            .ToDictionary(l => l.Substring(0, l.IndexOf('=')), l => l.Substring(l.IndexOf('=') + 1))).ToArray();
+        Check(languages[0].Keys.OrderBy(k => k).SequenceEqual(languages[1].Keys.OrderBy(k => k)), "Sprachen: gleiche Schlüssel");
+        foreach (var key in languages[0].Keys.Where(languages[1].ContainsKey))
+            foreach (var slot in new[] { "{0}", "{1}" })
+                Check(languages[0][key].Contains(slot) == languages[1][key].Contains(slot), "Sprachen: Einsetzungen in " + key);
+
         var board = new Board(Puzzle.Generate(Shape.Honeycomb, 0, 1));
         for (int e = 0; e < board.Removed.Length; e++)
             if (!board.Puzzle.Solution[e]) board.Toggle(e);

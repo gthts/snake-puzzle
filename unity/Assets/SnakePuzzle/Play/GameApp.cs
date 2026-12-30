@@ -21,7 +21,7 @@ namespace SnakePuzzle.Play
         /// <summary>So lange nach einem Ausreißen setzt kein Abzug eine Wand wieder ein.</summary>
         public const float RestoreLock = 0.3f;
         private float _restoreFrom;
-        private static readonly int Shapes = Screens.ShapeNames.Length;
+        private static readonly int Shapes = Enum.GetValues(typeof(Shape)).Length;
 
         public State State { get; private set; }
         public BoardView View { get; private set; }
@@ -83,6 +83,8 @@ namespace SnakePuzzle.Play
             Sound = gameObject.AddComponent<Sound>();
             Sound.Init(mute, _rig != null);
 
+            // Testläufe haben eine feste Sprache und rühren die gespeicherte Wahl nicht an.
+            L.Init(TestRun ? "de" : null);
             _world = new GameObject("Welt").transform;
             Screens = new Screens(_world, this);
             for (int i = 0; i < 2; i++)
@@ -173,7 +175,7 @@ namespace SnakePuzzle.Play
         }
 
         private void UpdateTexts() =>
-            Screens.Show((int)Shape, Size, View.Board.Puzzle.Grid.Faces.Count, Theme.All[ThemeIndex].Name, Sound.MusicVolume);
+            Screens.Show((int)Shape, Size, View.Board.Puzzle.Grid.Faces.Count, ThemeIndex, Sound.MusicVolume);
 
         // ---- Befehle der Schilder -------------------------------------------
 
@@ -195,6 +197,17 @@ namespace SnakePuzzle.Play
         {
             Sound.MusicVolume += step * 0.1f;
             UpdateTexts();
+        }
+
+        public void ChangeLanguage(int step)
+        {
+            L.Step(step, !TestRun);
+            // Alle Schilder neu beschriften: am einfachsten neu bauen.
+            Screens.Root.gameObject.SetActive(false);
+            Destroy(Screens.Root.gameObject);
+            Screens = new Screens(_world, this);
+            UpdateTexts();
+            Show(State);
         }
 
         public void StartGame() => Show(State.Playing);

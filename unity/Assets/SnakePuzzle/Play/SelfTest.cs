@@ -86,10 +86,14 @@ namespace SnakePuzzle.Play
         {
             var panel = new[] { App.Screens.Menu, App.Screens.Pult, App.Screens.Pause, App.Screens.End }.First(p => p.Visible);
             var button = panel.Buttons.First(b => b.Label.text == label);
-            var at = button.Node.position;
+            yield return Click(button);
+        }
+
+        private IEnumerator Click(Panel.Button button)
+        {
             var from = App.Screen.transform.position;
             Hand.Active = true;
-            Hand.Ray = new Ray(from, (at - from).normalized);
+            Hand.Ray = new Ray(from, (button.Node.position - from).normalized);
             Press(0); yield return null;
             Press(1); yield return null;
             Press(0); yield return null;
@@ -174,6 +178,19 @@ namespace SnakePuzzle.Play
             yield return Tap(Buttons.Menu);
             yield return Click("Hauptmenü");
             Check(App.State == State.Menu, "zurück ins Hauptmenü");
+
+            yield return Click(App.Screens.NextLanguage);
+            Check(L.Code == "en" && App.Screens.Menu.Buttons.Any(b => b.Label.text == "Play"), "Sprache auf Englisch umschalten");
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot("12-menu-english");
+            yield return Click("Play");
+            yield return new WaitForSeconds(1f);
+            yield return Shot("13-game-english");
+            yield return Tap(Buttons.Menu);
+            yield return Shot("14-pause-english");
+            yield return Click("Main menu");
+            yield return Click(App.Screens.NextLanguage);
+            Check(L.Code == "de" && App.Screens.Menu.Buttons.Any(b => b.Label.text == "Spielen"), "zurück auf Deutsch");
 
             // Alle Formen und Größen samt Themen ansehen
             yield return Click(">");

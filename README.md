@@ -29,7 +29,7 @@ zurückholt.
 
 Eine Zahl wird **rot**, wenn an ihrem Feld weniger Wände stehen, als sie verlangt.
 
-Im Hauptmenü wählt man Feldform (Dreiecke, Vierecke, Cairo-Fünfecke oder Sechsecke), Größe und Musiklautstärke; das Rätsel dahinter ist
+Im Hauptmenü wählt man Feldform (Dreiecke, Vierecke, Cairo-Fünfecke oder Sechsecke), Größe, Musiklautstärke und Sprache (Deutsch oder Englisch, Vorgabe ist die Systemsprache); das Rätsel dahinter ist
 schon das, was man spielt. Jedes Rätsel hat genau eine Lösung und lässt sich ohne Raten erschließen.
 
 | Größe | Dreiecke | Vierecke | Fünfecke | Sechsecke |
@@ -51,10 +51,11 @@ unity/Assets/SnakePuzzle/
   Platform/  Stab und Brillen      (aus KnuffiSports)
   Audio/     Klänge am PC und je Brille
 unity/Assets/Resources/Klang/      Musik und Geräusche (von voice-magic)
+unity/Assets/Resources/Sprachen/   alle Anzeigetexte (de.txt, en.txt); keine im Code
 ```
 
 Neue Feldform (etwa Kites): in `Sim/Grid.cs` einen Erbauer ergänzen, der die Felder als Vielecke
-liefert, und in `Play/Screens.cs` einen Namen. Erzeugung, Löser und Darstellung arbeiten auf jedem solchen Netz.
+liefert, und in beiden Sprachdateien einen Namen (`form.N`). Erzeugung, Löser und Darstellung arbeiten auf jedem solchen Netz.
 
 ## Entwicklung (PowerShell, im Projektordner)
 
