@@ -21,12 +21,13 @@ aneinander; verdeckte Zahlen mitgezählt.
 | Tilt-Five-Stab | Maus / Tastatur | Wirkung |
 |---|---|---|
 | zeigen, Abzug halten, ziehen, loslassen | linke Taste ziehen | Wand ausreißen |
-| Abzug auf die Grundmauer einer Wand | Klick | Wand wieder einsetzen |
+| auf der Grundmauer verharren, Abzug | Klick | Wand wieder einsetzen |
 | 1 / 2 (halten wiederholt) | 1 / 2 | zurück / vor, beliebig weit |
 | X | X | Lösung ein- und ausblenden |
 | Menütaste (T5) oder B | Esc | Pause |
 | Stick und A | Pfeiltasten und Enter | in Schildern auswählen |
 
+Eingesetzt wird nur, wenn der Zeiger vor dem Abziehen 0,3 s auf der Grundmauer ruht und nicht wegzieht.
 Nach dem Ausreißen ist das Wiedereinsetzen 0,3 s lang gesperrt, damit ein nachzuckender Abzug keine Nachbarwand
 zurückholt.
 

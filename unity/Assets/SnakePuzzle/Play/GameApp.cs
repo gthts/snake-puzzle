@@ -20,6 +20,8 @@ namespace SnakePuzzle.Play
         public const float Pull = 0.8f;
         /// <summary>So lange nach einem Ausreißen setzt kein Abzug eine Wand wieder ein.</summary>
         public const float RestoreLock = 0.3f;
+        /// <summary>So lange muss der Zeiger vor dem Abziehen auf einem Grundstein ruhen.</summary>
+        public const float RestoreDwell = 0.3f;
         private static readonly int Shapes = Enum.GetValues(typeof(Shape)).Length;
 
         public State State { get; private set; }
@@ -482,7 +484,10 @@ namespace SnakePuzzle.Play
                     return;
                 }
                 // Beim Loslassen zuckt der Abzug leicht nach und träfe sonst den Grundstein nebenan.
-                bool locked = wall >= 0 && View.Board.Removed[wall] && Time.unscaledTime < p.RestoreFrom;
+                if (wall != p.AimWall) { p.AimWall = wall; p.AimSince = Time.unscaledTime; }
+                // Einsetzen nur, wenn der Zeiger schon auf dem Block verharrt, nicht aus einer Rupfbewegung heraus.
+                bool locked = wall >= 0 && View.Board.Removed[wall]
+                    && (Time.unscaledTime < p.RestoreFrom || Time.unscaledTime - p.AimSince < RestoreDwell);
                 if (p.Pressed && wall >= 0 && !locked && !Pointers.Any(o => o.Wall == wall)) Grab(p, wall, point);
                 if (index < 2) View.Hover(index, p.Wall >= 0 ? p.Wall : wall);
                 else if (index >= 2 && (p.Active || index == 3)) View.Hover(0, p.Wall >= 0 ? p.Wall : wall);
@@ -565,6 +570,13 @@ namespace SnakePuzzle.Play
                 if (tension >= 1f && p.Tension < 1f && index < 2) _rig?.Rumble(index, 0.5f, 0.08f);
                 if (tension > 0.35f && !p.Creaked && !ghost) { p.Creaked = true; Sound.Play("dehnen", 0.7f); }
                 p.Tension = tension;
+            }
+            // Wer vom Grundstein wegzieht, rupft: dann wird nichts eingesetzt.
+            if (ghost && p.Tension > 0.35f)
+            {
+                p.Wall = -1;
+                View.Release();
+                return;
             }
             if (!ghost) View.Stretch(wall, p.Drag, p.Tension);
             if (!p.Released && p.Down) return;

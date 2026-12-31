@@ -65,10 +65,11 @@ namespace SnakePuzzle.Play
         }
 
         /// <summary>Zeigen, drücken, um <paramref name="pull"/> ziehen, loslassen.</summary>
-        private IEnumerator Pluck(int edge, float pull, string shot = null)
+        private IEnumerator Pluck(int edge, float pull, string shot = null, float rest = 0)
         {
             var at = Middle(edge);
             Aim(at); Press(0); yield return null;
+            if (rest > 0) yield return new WaitForSeconds(rest);
             Press(1); yield return null;
             Aim(at + new Vector3(pull, 0, pull * 0.3f)); Press(1); yield return null;
             if (shot != null) { yield return null; yield return Shot(shot); }
@@ -186,8 +187,14 @@ namespace SnakePuzzle.Play
             yield return Pluck(spare[0], 0f);
             Check(board.Removed[spare[0]], "direkt nach dem Ausreißen ist das Wiedereinsetzen gesperrt");
             yield return new WaitForSeconds(GameApp.RestoreLock + 0.1f);
+            float rest = GameApp.RestoreDwell + 0.1f;
+            Aim(Middle(needed[0])); Press(0); yield return null;
             yield return Pluck(spare[0], 0f);
-            Check(!board.Removed[spare[0]], "Grundmauer antippen setzt sie wieder ein");
+            Check(board.Removed[spare[0]], "Abziehen ohne Verharren setzt nichts ein");
+            yield return Pluck(spare[0], 1.6f, null, rest);
+            Check(board.Removed[spare[0]], "Rupfbewegung auf dem Grundstein setzt nichts ein");
+            yield return Pluck(spare[0], 0f, null, rest);
+            Check(!board.Removed[spare[0]], "Verharren und antippen setzt die Grundmauer wieder ein");
 
             int clued = Enumerable.Range(0, board.Puzzle.Clues.Length).First(f => board.Puzzle.Clues[f] >= 2);
             var around = board.Puzzle.Grid.Faces[clued].Edges;

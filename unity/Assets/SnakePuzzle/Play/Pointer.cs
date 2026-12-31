@@ -20,6 +20,10 @@ namespace SnakePuzzle.Play
         /// <summary>Ab wann dieser Zeiger wieder eine Wand einsetzen darf.</summary>
         public float RestoreFrom;
 
+        /// <summary>Worauf der Zeiger gerade ruht und seit wann.</summary>
+        public int AimWall = -1;
+        public float AimSince;
+
         // Gepackte Wand
         public int Wall = -1;
         public Vector3 StartHit, StartGrip, Drag;

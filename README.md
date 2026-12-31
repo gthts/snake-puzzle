@@ -14,8 +14,8 @@ other walls out.
 
 - **Find the snake.** It is one closed path along the walls that never crosses or touches itself.
 - **Read the numbers.** Each number tells how many walls of its cell belong to the snake.
-- **Tear out the rest.** Point at a wall with the wand, hold the trigger, pull and let go. Changed your mind? Tap the
-  foundation stones to put it back, or undo as far as you like.
+- **Tear out the rest.** Point at a wall with the wand, hold the trigger, pull and let go. Changed your mind? Rest on the
+  foundation stones, then tap to put it back, or undo as far as you like.
 - **Or take on the twins.** On the pentagon boards, two snakes that share no wall cross each other. Each cell has two
   numbers, and you push the stick forward to paint runs of walls in the two snake colours.
 - **Play together.** A second pair of glasses with its wand can join at any time. Both work on the same board; you see
@@ -46,7 +46,7 @@ The installer and the program are not code-signed, so Windows SmartScreen may wa
 | Wand | Mouse / keyboard | Action |
 |---|---|---|
 | Aim, hold trigger, pull, let go | drag with the left button | tear out a wall |
-| Trigger on foundation stones | click | put the wall back |
+| Rest on foundation stones, then trigger | click | put the wall back |
 | Stick while aiming | arrow keys | light up the run of walls |
 | Stick forward while aiming (twins) | arrow up | paint the run of walls |
 | 1 / 2 (hold to repeat) | 1 / 2 | undo / redo |
