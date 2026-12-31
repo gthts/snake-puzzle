@@ -354,7 +354,7 @@ namespace SnakePuzzle.Play
             yield return new WaitForSeconds(0.8f);
             yield return Shot("11-menue-spaeter");
 
-            var expected = new[] { "rupf1", "rupf2", "rupf3", "zurueck", "greifen", "dehnen", "undo", "redo", "sieg", "schlange", "mampf", "ui_ok", "ui_wahl", "musik", "musik2", "musik3" };
+            var expected = new[] { "rupf1", "rupf2", "rupf3", "zurueck", "greifen", "dehnen", "undo", "redo", "sieg", "schlange", "mampf", "ui_ok", "ui_wahl", "musik", "musik2", "musik3", "zischen" };
             var absent = expected.Where(n => !App.Sound.Has(n)).ToList();
             Check(absent.Count == 0, "alle Klänge vorhanden " + string.Join(",", absent));
             Check(_errors.Count == 0, "Keine Fehlermeldungen (" + _errors.Count + ")");
