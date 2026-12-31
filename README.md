@@ -14,6 +14,7 @@ other walls out.
 
 - **Find the snake.** It is one closed path along the walls that never crosses or touches itself.
 - **Read the numbers.** Each number tells how many walls of its cell belong to the snake.
+- **A quiet hint.** If a mistake stays on the board for two minutes, a snake starts to hiss softly every 30 seconds.
 - **Tear out the rest.** Point at a wall with the wand, hold the trigger, pull and let go. Changed your mind? Rest on the
   foundation stones, then tap to put it back, or undo as far as you like.
 - **Or take on the twins.** On the pentagon boards, two snakes that share no wall cross each other. Each cell has two

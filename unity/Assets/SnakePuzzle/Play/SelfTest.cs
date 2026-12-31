@@ -215,6 +215,20 @@ namespace SnakePuzzle.Play
             Check(board.TooFew(clued), "Taste 2 stellt wieder her");
             while (board.CanUndo) yield return Tap(Buttons.One);
 
+            // Zisch-Hinweis: erst nach zwei Minuten, dann alle 30 s, und nur solange der Fehler steht
+            yield return Pluck(needed[0], 1.6f);
+            int before = App.Hisses;
+            Check(board.Wrong && App.Hisses == before, "Fehler: zunächst Ruhe");
+            App.WrongFor = GameApp.HissAfter - 0.05f;
+            yield return new WaitForSeconds(0.3f);
+            Check(App.Hisses == before + 1, "nach zwei Minuten zischt es");
+            App.WrongFor = GameApp.HissAfter + GameApp.HissEvery - 0.05f;
+            yield return new WaitForSeconds(0.3f);
+            Check(App.Hisses == before + 2, "30 s später wieder");
+            yield return Tap(Buttons.One);
+            yield return null;
+            Check(!board.Wrong && App.WrongFor == 0, "Fehler behoben: Ruhe");
+
             foreach (int e in spare.Take(12)) yield return Pluck(e, 1.6f);
             // Orientierungshilfe: die Wand mit dem längsten Zug
             int longest = Enumerable.Range(0, solution.Length).OrderByDescending(e => board.Path(e).Count).First();

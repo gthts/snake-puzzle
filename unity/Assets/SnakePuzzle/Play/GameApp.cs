@@ -311,6 +311,22 @@ namespace SnakePuzzle.Play
 
         // ---- je Bild --------------------------------------------------------
 
+        /// <summary>So lange bleibt ein Fehler unbemerkt, dann zischt es in diesem Abstand.</summary>
+        public const float HissAfter = 120f, HissEvery = 30f;
+        /// <summary>Spielzeit, seit ein Fehler auf dem Brett steht (Pausen zählen nicht).</summary>
+        public float WrongFor;
+        public int Hisses { get; private set; }
+        private float _hissAt = HissAfter;
+
+        private void Hint()
+        {
+            if (!View.Board.Wrong) { WrongFor = 0; _hissAt = HissAfter; return; }
+            if (State != State.Playing || (WrongFor += Time.unscaledDeltaTime) < _hissAt) return;
+            _hissAt += HissEvery;
+            Hisses++;
+            Sound.Play("zischen", 0.5f);
+        }
+
         private void Update()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
@@ -328,6 +344,7 @@ namespace SnakePuzzle.Play
             Screens.Update(dt);
             UpdatePanels(dt);
             Confetti(dt);
+            Hint();
         }
 
         /// <summary>Schilder und Zahlen zu der Brettseite drehen, an der Spieler 1 sitzt.</summary>

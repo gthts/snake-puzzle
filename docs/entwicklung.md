@@ -29,6 +29,9 @@ aneinander; verdeckte Zahlen mitgezählt.
 
 Eingesetzt wird nur, wenn der Zeiger vor dem Abziehen 0,2 s auf der Grundmauer ruht. Beim Gedrückthalten bricht erst ein deutlicher Zug ab
 (0,55 Wandmaße), weil der Abzug den Stab verreißt; Player.log nennt die gemessenen Wege („EINSETZEN").
+Zisch-Hinweis: Steht 2 min Spielzeit lang ein Fehler auf dem Brett (Schlangenwand fehlt oder falsche Farbe),
+zischt es, danach alle 30 s, bis alles stimmt (Klang „zischen" von voice-magic).
+
 Nach dem Ausreißen ist das Wiedereinsetzen 0,3 s lang gesperrt, damit ein nachzuckender Abzug keine Nachbarwand
 zurückholt.
 

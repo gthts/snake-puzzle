@@ -123,6 +123,17 @@ namespace SnakePuzzle.Sim
             return possible < clue || Standing(face) < Puzzle.Clues[face] + Puzzle.Clues2[face];
         }
 
+        /// <summary>Ein Fehler steht auf dem Brett: eine Schlangenwand fehlt oder eine Wand trägt die falsche Farbe.</summary>
+        public bool Wrong
+        {
+            get
+            {
+                for (int e = 0; e < Removed.Length; e++)
+                    if (Removed[e] ? Puzzle.Solution[e] : Puzzle.Twin && Color[e] != 0 && Color[e] != Puzzle.Color[e]) return true;
+                return false;
+            }
+        }
+
         /// <summary>Genau die Schlange steht noch; die Zwillinge auch in den richtigen Farben.</summary>
         public bool Solved
         {
