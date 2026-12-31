@@ -20,6 +20,9 @@ Get-ChildItem $build | Where-Object { $_.Name -notlike '*_BackUpThisFolder_*' -a
 Compress-Archive "$paket\SnakePuzzle" "$paket\$zip"
 & "$tools\innosetup\ISCC.exe" /Qp "/DVersion=$version" "/DQuelle=$paket\SnakePuzzle" "/DZiel=$paket" "$PSScriptRoot\installer.iss"
 if ($LASTEXITCODE -ne 0) { throw 'Installer nicht gebaut' }
+# Der aktuelle Installer liegt immer auch im Projektordner.
+Get-ChildItem $root -File -Filter 'SnakePuzzle-*-Setup.exe' | Where-Object Name -ne $setup | Remove-Item -Force
+Copy-Item "$paket\$setup" "$root\$setup" -Force
 if ($NurPacken) { Get-ChildItem $paket -File | Select-Object Name, Length; return }
 
 $gh = "$tools\gh\bin\gh.exe"

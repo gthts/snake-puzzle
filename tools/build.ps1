@@ -42,4 +42,6 @@ if ($Version) {
         Remove-Item -Recurse -Force $old.FullName
         Write-Host "Entfernt: $($old.Name)"
     }
+    # Installer packen; er landet auch im Projektordner.
+    & "$PSScriptRoot\veroeffentlichen.ps1" -NurPacken
 }
