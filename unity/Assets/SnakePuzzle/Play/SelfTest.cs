@@ -193,7 +193,9 @@ namespace SnakePuzzle.Play
             Check(board.Removed[spare[0]], "Abziehen ohne Verharren setzt nichts ein");
             yield return Pluck(spare[0], 1.6f, null, rest);
             Check(board.Removed[spare[0]], "Rupfbewegung auf dem Grundstein setzt nichts ein");
-            yield return Pluck(spare[0], 0f, null, rest);
+            yield return Pluck(spare[0], 0.3f, null, rest);
+            Check(board.Removed[spare[0]], "schon eine Wandbreite Bewegung setzt nichts ein");
+            yield return Pluck(spare[0], 0.05f, null, rest);
             Check(!board.Removed[spare[0]], "Verharren und antippen setzt die Grundmauer wieder ein");
 
             int clued = Enumerable.Range(0, board.Puzzle.Clues.Length).First(f => board.Puzzle.Clues[f] >= 2);

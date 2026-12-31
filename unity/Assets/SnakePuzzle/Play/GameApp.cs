@@ -21,7 +21,9 @@ namespace SnakePuzzle.Play
         /// <summary>So lange nach einem Ausreißen setzt kein Abzug eine Wand wieder ein.</summary>
         public const float RestoreLock = 0.3f;
         /// <summary>So lange muss der Zeiger vor dem Abziehen auf einem Grundstein ruhen.</summary>
-        public const float RestoreDwell = 0.3f;
+        public const float RestoreDwell = 0.2f;
+        /// <summary>So weit darf der Zeiger dabei wandern, je Wandmaß K: etwa eine halbe Wandbreite.</summary>
+        public const float RestoreDrift = 0.1f;
         private static readonly int Shapes = Enum.GetValues(typeof(Shape)).Length;
 
         public State State { get; private set; }
@@ -484,7 +486,12 @@ namespace SnakePuzzle.Play
                     return;
                 }
                 // Beim Loslassen zuckt der Abzug leicht nach und träfe sonst den Grundstein nebenan.
-                if (wall != p.AimWall) { p.AimWall = wall; p.AimSince = Time.unscaledTime; }
+                if (wall != p.AimWall || (point - p.AimPoint).magnitude > RestoreDrift * View.K)
+                {
+                    p.AimWall = wall;
+                    p.AimPoint = point;
+                    p.AimSince = Time.unscaledTime;
+                }
                 // Einsetzen nur, wenn der Zeiger schon auf dem Block verharrt, nicht aus einer Rupfbewegung heraus.
                 bool locked = wall >= 0 && View.Board.Removed[wall]
                     && (Time.unscaledTime < p.RestoreFrom || Time.unscaledTime - p.AimSince < RestoreDwell);
@@ -572,7 +579,7 @@ namespace SnakePuzzle.Play
                 p.Tension = tension;
             }
             // Wer vom Grundstein wegzieht, rupft: dann wird nichts eingesetzt.
-            if (ghost && p.Tension > 0.35f)
+            if (ghost && (!onBoard || (point - p.StartHit).magnitude > RestoreDrift * View.K))
             {
                 p.Wall = -1;
                 View.Release();

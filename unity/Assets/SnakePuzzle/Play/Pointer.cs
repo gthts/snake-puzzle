@@ -22,6 +22,7 @@ namespace SnakePuzzle.Play
 
         /// <summary>Worauf der Zeiger gerade ruht und seit wann.</summary>
         public int AimWall = -1;
+        public Vector3 AimPoint;
         public float AimSince;
 
         // Gepackte Wand
