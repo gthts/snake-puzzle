@@ -27,8 +27,8 @@ aneinander; verdeckte Zahlen mitgezählt.
 | Menütaste (T5) oder B | Esc | Pause |
 | Stick und A | Pfeiltasten und Enter | in Schildern auswählen |
 
-Eingesetzt wird nur, wenn der Zeiger vor dem Abziehen 0,2 s auf der Grundmauer ruht; dabei und beim Gedrückthalten darf er etwa eine halbe
-Wandbreite wandern.
+Eingesetzt wird nur, wenn der Zeiger vor dem Abziehen 0,2 s auf der Grundmauer ruht. Beim Gedrückthalten bricht erst ein deutlicher Zug ab
+(0,55 Wandmaße), weil der Abzug den Stab verreißt; Player.log nennt die gemessenen Wege („EINSETZEN").
 Nach dem Ausreißen ist das Wiedereinsetzen 0,3 s lang gesperrt, damit ein nachzuckender Abzug keine Nachbarwand
 zurückholt.
 

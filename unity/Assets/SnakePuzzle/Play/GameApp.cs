@@ -22,8 +22,10 @@ namespace SnakePuzzle.Play
         public const float RestoreLock = 0.3f;
         /// <summary>So lange muss der Zeiger vor dem Abziehen auf einem Grundstein ruhen.</summary>
         public const float RestoreDwell = 0.2f;
-        /// <summary>So weit darf der Zeiger dabei wandern, je Wandmaß K: etwa eine halbe Wandbreite.</summary>
-        public const float RestoreDrift = 0.1f;
+        /// <summary>So weit darf der Zeiger beim Verharren zittern (je Wandmaß K).</summary>
+        public const float RestoreDrift = 0.3f;
+        /// <summary>Erst so weit weg gilt der Zug am Grundstein als Rupfen (je K): der Abzug verreißt den Stab.</summary>
+        public const float RestoreCancel = 0.55f;
         private static readonly int Shapes = Enum.GetValues(typeof(Shape)).Length;
 
         public State State { get; private set; }
@@ -579,8 +581,10 @@ namespace SnakePuzzle.Play
                 p.Tension = tension;
             }
             // Wer vom Grundstein wegzieht, rupft: dann wird nichts eingesetzt.
-            if (ghost && (!onBoard || (point - p.StartHit).magnitude > RestoreDrift * View.K))
+            float strayed = ghost && onBoard ? (point - p.StartHit).magnitude / View.K : 0;
+            if (ghost && (!onBoard || strayed > RestoreCancel))
             {
+                Debug.Log($"EINSETZEN abgebrochen: Weg {strayed:F2}");
                 p.Wall = -1;
                 View.Release();
                 return;
@@ -592,6 +596,7 @@ namespace SnakePuzzle.Play
             View.Release();
             if (ghost)
             {
+                Debug.Log($"EINSETZEN gesetzt: Weg {strayed:F2}");
                 View.Board.Toggle(wall);
                 View.Changed(wall, p.Drag);
                 Sound.Play("zurueck", 0.85f);
