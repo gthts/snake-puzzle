@@ -67,6 +67,15 @@ internal static class Tests
         return nodes > 3_000_000 ? -1 : found;
     }
 
+    /// <summary>Anteil der Sechsecke mit Zahl; ab „Groß“ müssen es im Korbgeflecht deutlich mehr sein.</summary>
+    private static double HexShare(Puzzle p, int size)
+    {
+        var hexes = Enumerable.Range(0, p.Clues.Length).Where(p.Grid.Numbered).ToList();
+        double share = hexes.Count(f => p.Clues[f] >= 0) / (double)hexes.Count;
+        if (p.Grid.Shape == Shape.Kagome && size >= 2) Check(share >= (size == 2 ? 0.85 : 0.92), $"Kagome {size}: Zusatzzahlen ({share:P0})");
+        return share;
+    }
+
     private static void Twins()
     {
         foreach (var shape in new[] { Shape.Cairo, Shape.Kagome })
@@ -92,7 +101,7 @@ internal static class Tests
                 Check(crossed >= 2 && crossed % 2 == 0, $"Zwillinge: kreuzen sich ({crossed})");
                 crossings += crossed;
                 Check(Enumerable.Range(0, g.Faces.Count).Count(f => g.Numbered(f) && !g.Faces[f].Edges.Any(e => p.Solution[e])) <= Puzzle.MaxZeros, "Zwillinge: wenige Nullen");
-                share += p.Clues.Count(c => c >= 0) / (double)Enumerable.Range(0, g.Faces.Count).Count(g.Numbered);
+                share += HexShare(p, size);
 
                 var board = new Board(p);
                 for (int e = 0; e < g.Edges.Count; e++)
@@ -157,7 +166,7 @@ internal static class Tests
                     }
                     largestGroup = Math.Max(largestGroup, group);
                     Check(group <= Puzzle.MaxZeroGroup, $"höchstens {Puzzle.MaxZeroGroup} Nullen beieinander: {shape} {size} #{seed} hat {group}");
-                    clueShare += p.Clues.Count(c => c >= 0) / (float)p.Clues.Length;
+                    clueShare += (float)HexShare(p, size);
                     if (size == 0 && seed < 6)
                     {
                         int count = Count(p.Grid, p.Clues);

@@ -26,7 +26,7 @@ namespace SnakePuzzle.Sim
         public static Puzzle Generate(Shape shape, int size, int seed, bool twin = false)
         {
             var grid = Grid.Create(shape, size);
-            if (twin) return GenerateTwin(grid, seed);
+            if (twin) return GenerateTwin(grid, size, seed);
             var random = new Random(seed);
             for (int attempt = 0; attempt < 2000; attempt++)
             {
@@ -60,9 +60,33 @@ namespace SnakePuzzle.Sim
                     if (Solver.Solve(grid, clues, out _)) left--;
                     else clues[f] = clue;
                 }
+                foreach (int f in Hinted(grid, size, clues, random))
+                {
+                    clues[f] = 0;
+                    foreach (int e in grid.Faces[f].Edges)
+                        if (solution[e]) clues[f]++;
+                }
                 return new Puzzle { Grid = grid, Clues = clues, Solution = solution, Loop = Walk(grid, solution), Seed = seed };
             }
             throw new InvalidOperationException("Kein Rätsel gefunden: " + shape + " " + size);
+        }
+
+        /// <summary>
+        /// Im großen Korbgeflecht ist der Verkehr um die Dreiecke sonst kaum zu erraten: Ab „Groß“ bekommt von den
+        /// leer gebliebenen Sechsecken die Hälfte doch eine Zahl, bei „Riesig“ drei Viertel. Eindeutig bleibt es.
+        /// </summary>
+        private static IEnumerable<int> Hinted(Grid g, int size, int[] clues, Random random)
+        {
+            if (g.Shape != Shape.Kagome || size < 2) yield break;
+            var free = new List<int>();
+            for (int f = 0; f < g.Faces.Count; f++)
+                if (g.Numbered(f) && clues[f] < 0) free.Add(f);
+            for (int n = (int)Math.Round(free.Count * (size == 2 ? 0.5 : 0.75), MidpointRounding.AwayFromZero); n > 0; n--)
+            {
+                int i = random.Next(free.Count);
+                yield return free[i];
+                free.RemoveAt(i);
+            }
         }
 
         private static int Keep(Grid g, int numbered) =>

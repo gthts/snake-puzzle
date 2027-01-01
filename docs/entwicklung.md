@@ -42,7 +42,8 @@ Im Hauptmenü erklärt **Anleitung** die Regeln und die Tasten.
 
 Eine Zahl wird **rot**, wenn an ihrem Feld weniger Wände stehen, als sie verlangt.
 
-Im Hauptmenü wählt man Feldform (Dreiecke, Vierecke, Cairo-Fünfecke, Sechsecke oder Kagome; im Kagome tragen nur die Sechsecke Zahlen), Größe, Musiklautstärke und Sprache (Deutsch oder Englisch, Vorgabe ist die Systemsprache); das Rätsel dahinter ist
+Im Hauptmenü wählt man Feldform (Dreiecke, Vierecke, Cairo-Fünfecke, Sechsecke oder Kagome; im Kagome tragen nur die Sechsecke Zahlen; ab „Groß“ wird die Hälfte der leeren doch beschriftet, bei „Riesig“
+drei Viertel), Größe, Musiklautstärke und Sprache (Deutsch oder Englisch, Vorgabe ist die Systemsprache); das Rätsel dahinter ist
 schon das, was man spielt. Jedes Rätsel hat genau eine Lösung und lässt sich ohne Raten erschließen.
 
 | Größe | Dreiecke | Vierecke | Fünfecke | Sechsecke |

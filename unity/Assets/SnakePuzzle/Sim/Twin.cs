@@ -16,7 +16,7 @@ namespace SnakePuzzle.Sim
         public int[] Loop2;
         public bool Twin => Clues2 != null;
 
-        private static Puzzle GenerateTwin(Grid grid, int seed)
+        private static Puzzle GenerateTwin(Grid grid, int size, int seed)
         {
             var random = new Random(seed);
             for (int attempt = 0; attempt < 400; attempt++)
@@ -52,6 +52,13 @@ namespace SnakePuzzle.Sim
                     first[f] = second[f] = -1;
                     if (TwinSolver.Solve(grid, first, second, out _)) left--;
                     else { first[f] = a; second[f] = b; }
+                }
+                foreach (int f in Hinted(grid, size, first, random))
+                {
+                    first[f] = second[f] = 0;
+                    foreach (int e in grid.Faces[f].Edges)
+                        if (color[e] == 1) first[f]++;
+                        else if (color[e] == 2) second[f]++;
                 }
 
                 var solution = new bool[color.Length];
