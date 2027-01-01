@@ -15,6 +15,8 @@ namespace SnakePuzzle.Sim
 
         /// <summary>So viele Zahlen bleiben mindestens stehen (Anteil der Felder).</summary>
         private const float MinClues = 0.55f;
+        /// <summary>Im Korbgeflecht tragen nur die Sechsecke Zahlen; davon bleiben mehr stehen.</summary>
+        private const float MinHexClues = 0.75f;
         /// <summary>So viele Felder darf die Schlange höchstens ganz unberührt lassen (Nullen).</summary>
         public const int MaxZeros = 4;
         /// <summary>Höchstens so viele Nullen hängen über gemeinsame Wände zusammen.</summary>
@@ -35,6 +37,10 @@ namespace SnakePuzzle.Sim
                 for (int f = 0; f < clues.Length; f++)
                     foreach (int e in grid.Faces[f].Edges)
                         if (solution[e]) clues[f]++;
+                int left = 0;
+                for (int f = 0; f < clues.Length; f++)
+                    if (grid.Numbered(f)) left++;
+                    else clues[f] = -1;
                 if (!Solver.Solve(grid, clues, out _)) continue;
 
                 var order = new int[clues.Length];
@@ -44,11 +50,12 @@ namespace SnakePuzzle.Sim
                     int j = random.Next(i + 1);
                     (order[i], order[j]) = (order[j], order[i]);
                 }
-                int left = clues.Length, keep = (int)Math.Ceiling(clues.Length * MinClues);
+                int keep = Keep(grid, left);
                 foreach (int f in order)
                 {
                     if (left <= keep) break;
                     int clue = clues[f];
+                    if (clue < 0) continue;
                     clues[f] = -1;
                     if (Solver.Solve(grid, clues, out _)) left--;
                     else clues[f] = clue;
@@ -57,6 +64,9 @@ namespace SnakePuzzle.Sim
             }
             throw new InvalidOperationException("Kein Rätsel gefunden: " + shape + " " + size);
         }
+
+        private static int Keep(Grid g, int numbered) =>
+            (int)Math.Ceiling(numbered * (g.Shape == Shape.Kagome ? MinHexClues : MinClues));
 
         /// <summary>
         /// Eine verästelte, zusammenhängende Fläche ohne Löcher und Berührstellen wachsen lassen: ihr Rand ist
@@ -194,6 +204,7 @@ namespace SnakePuzzle.Sim
 
         private static bool Untouched(Grid g, bool[] inside, int f)
         {
+            if (!g.Numbered(f)) return false;
             foreach (int e in g.Faces[f].Edges)
                 if (Border(g, inside, e)) return false;
             return true;
@@ -215,12 +226,8 @@ namespace SnakePuzzle.Sim
                 {
                     int f = queue.Dequeue();
                     size++;
-                    foreach (int e in g.Faces[f].Edges)
-                    {
-                        var edge = g.Edges[e];
-                        int other = edge.Left == f ? edge.Right : edge.Left;
-                        if (other >= 0 && !seen[other] && untouched[other]) { seen[other] = true; queue.Enqueue(other); }
-                    }
+                    foreach (int other in g.Near[f])
+                        if (!seen[other] && untouched[other]) { seen[other] = true; queue.Enqueue(other); }
                 }
                 crowded += Math.Max(0, size - MaxZeroGroup);
             }

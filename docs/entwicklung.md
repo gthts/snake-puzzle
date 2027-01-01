@@ -42,7 +42,7 @@ Im Hauptmenü erklärt **Anleitung** die Regeln und die Tasten.
 
 Eine Zahl wird **rot**, wenn an ihrem Feld weniger Wände stehen, als sie verlangt.
 
-Im Hauptmenü wählt man Feldform (Dreiecke, Vierecke, Cairo-Fünfecke oder Sechsecke), Größe, Musiklautstärke und Sprache (Deutsch oder Englisch, Vorgabe ist die Systemsprache); das Rätsel dahinter ist
+Im Hauptmenü wählt man Feldform (Dreiecke, Vierecke, Cairo-Fünfecke, Sechsecke oder Kagome; im Kagome tragen nur die Sechsecke Zahlen), Größe, Musiklautstärke und Sprache (Deutsch oder Englisch, Vorgabe ist die Systemsprache); das Rätsel dahinter ist
 schon das, was man spielt. Jedes Rätsel hat genau eine Lösung und lässt sich ohne Raten erschließen.
 
 | Größe | Dreiecke | Vierecke | Fünfecke | Sechsecke |
@@ -54,7 +54,7 @@ schon das, was man spielt. Jedes Rätsel hat genau eine Lösung und lässt sich 
 
 ## Zwillingsschlangen
 
-Im Hauptmenü wählbar, nur auf Fünfecken (dort treffen an manchen Ecken vier Wände zusammen, an denen sich die
+Im Hauptmenü wählbar, nur auf Fünfecken und Kagome (dort treffen an manchen Ecken vier Wände zusammen, an denen sich die
 Schlangen kreuzen). Zwei Ringe ohne gemeinsame Wand, die sich kreuzen; je Feld zwei Zahlen in den Farben der
 Schlangen. **Stick nach vorn** färbt den gezeigten Wandzug: ungefärbt, blau, pink, ungefärbt (die gezeigte Wand
 zählt). Gewonnen ist, wenn genau die Schlangenwände stehen und jede die richtige Farbe hat.

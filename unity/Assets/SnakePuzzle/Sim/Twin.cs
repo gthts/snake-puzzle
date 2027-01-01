@@ -29,6 +29,10 @@ namespace SnakePuzzle.Sim
                     foreach (int e in grid.Faces[f].Edges)
                         if (color[e] == 1) first[f]++;
                         else if (color[e] == 2) second[f]++;
+                int left = 0;
+                for (int f = 0; f < first.Length; f++)
+                    if (grid.Numbered(f)) left++;
+                    else first[f] = second[f] = -1;
                 if (!TwinSolver.Solve(grid, first, second, out _)) continue;
 
                 // Je Feld bleiben beide Zahlen stehen oder verschwinden beide.
@@ -39,11 +43,12 @@ namespace SnakePuzzle.Sim
                     int j = random.Next(i + 1);
                     (order[i], order[j]) = (order[j], order[i]);
                 }
-                int left = order.Length, keep = (int)Math.Ceiling(order.Length * MinClues);
+                int keep = Keep(grid, left);
                 foreach (int f in order)
                 {
                     if (left <= keep) break;
                     int a = first[f], b = second[f];
+                    if (a < 0) continue;
                     first[f] = second[f] = -1;
                     if (TwinSolver.Solve(grid, first, second, out _)) left--;
                     else { first[f] = a; second[f] = b; }
@@ -121,7 +126,7 @@ namespace SnakePuzzle.Sim
             int zeros = 0;
             for (int f = 0; f < untouched.Length; f++)
             {
-                untouched[f] = true;
+                untouched[f] = g.Numbered(f);
                 foreach (int e in g.Faces[f].Edges)
                     if (a[e] || b[e]) { untouched[f] = false; break; }
                 if (untouched[f]) zeros++;

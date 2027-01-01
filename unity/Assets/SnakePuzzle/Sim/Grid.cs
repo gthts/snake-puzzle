@@ -3,8 +3,8 @@ using System.Collections.Generic;
 
 namespace SnakePuzzle.Sim
 {
-    /// <summary>Feldformen, nach Eckenzahl geordnet. Weitere (etwa Kites) kommen als weitere Erbauer dazu.</summary>
-    public enum Shape { Triangle, Square, Cairo, Honeycomb }
+    /// <summary>Feldformen, nach Eckenzahl geordnet; das Korbgeflecht (Sechs- und Dreiecke) hängt hinten an.</summary>
+    public enum Shape { Triangle, Square, Cairo, Honeycomb, Kagome }
 
     public struct P
     {
@@ -35,6 +35,13 @@ namespace SnakePuzzle.Sim
         /// <summary>Breite und Höhe in Grid-Einheiten; der Ursprung liegt in der Mitte.</summary>
         public float Width, Height;
         public Shape Shape;
+        /// <summary>Je Feld die Nachbarn, mit denen zusammen es eine Nullen-Gruppe bildet.</summary>
+        public int[][] Near;
+
+        /// <summary>Kann dieses Feld eine Zahl tragen? Im Korbgeflecht nur die Sechsecke.</summary>
+        public bool Numbered(int face) => Shape != Shape.Kagome || Faces[face].Edges.Length == 6;
+        /// <summary>Nur hier gibt es überall oder oft Ecken mit vier Wänden, wo sich Zwillinge kreuzen.</summary>
+        public static bool Twins(Shape shape) => shape == Shape.Cairo || shape == Shape.Kagome;
 
         private readonly Dictionary<(int, int), int> _vertexAt = new Dictionary<(int, int), int>();
         private readonly Dictionary<(int, int), int> _edgeAt = new Dictionary<(int, int), int>();
@@ -53,6 +60,11 @@ namespace SnakePuzzle.Sim
             {
                 int[] n = { 4, 6, 8, 10 };
                 g.Squares(n[size]);
+            }
+            else if (shape == Shape.Kagome)
+            {
+                int[] n = { 3, 4, 5, 6 };
+                g.Kagome(n[size], n[size]);
             }
             else if (shape == Shape.Honeycomb)
             {
@@ -149,6 +161,37 @@ namespace SnakePuzzle.Sim
                 }
         }
 
+        /// <summary>Sechsecke (Seite 1), die sich an den Ecken berühren; dazwischen Dreiecke.</summary>
+        private void Kagome(int columns, int rows)
+        {
+            float h = (float)Math.Sqrt(3);
+            var at = new Dictionary<(int, int), P>();
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < columns; c++)
+                {
+                    int q = c - r / 2;
+                    at[(q, r)] = new P(2 * q + r, h * r);
+                }
+            foreach (var p in at.Values)
+            {
+                var points = new List<P>();
+                for (int i = 0; i < 6; i++)
+                {
+                    double a = Math.PI / 3 * i;
+                    points.Add(new P(p.X + (float)Math.Cos(a), p.Y + (float)Math.Sin(a)));
+                }
+                AddFace(points);
+            }
+            P Mid(P a, P b) => new P((a.X + b.X) / 2, (a.Y + b.Y) / 2);
+            foreach (var kv in at)
+            {
+                var (q, r) = kv.Key;
+                foreach (var (b, c) in new[] { ((q + 1, r), (q, r + 1)), ((q + 1, r), (q + 1, r - 1)) })
+                    if (at.TryGetValue(b, out var pb) && at.TryGetValue(c, out var pc))
+                        AddFace(new List<P> { Mid(kv.Value, pb), Mid(pb, pc), Mid(pc, kv.Value) });
+            }
+        }
+
         private int Vertex(P p)
         {
             var key = ((int)Math.Round(p.X * 1000), (int)Math.Round(p.Y * 1000));
@@ -207,6 +250,21 @@ namespace SnakePuzzle.Sim
             }
             VertexEdges = new int[lists.Length][];
             for (int i = 0; i < lists.Length; i++) VertexEdges[i] = lists[i].ToArray();
+
+            // Nachbarn: über eine gemeinsame Wand; Sechsecke im Korbgeflecht schon über eine Ecke
+            Near = new int[Faces.Count][];
+            for (int f = 0; f < Faces.Count; f++)
+            {
+                var near = new List<int>();
+                for (int o = 0; o < Faces.Count; o++)
+                {
+                    if (o == f || !Numbered(f) || !Numbered(o)) continue;
+                    var mine = Shape == Shape.Kagome ? Faces[f].Vertices : Faces[f].Edges;
+                    var theirs = Shape == Shape.Kagome ? Faces[o].Vertices : Faces[o].Edges;
+                    if (Array.Exists(mine, x => Array.IndexOf(theirs, x) >= 0)) near.Add(o);
+                }
+                Near[f] = near.ToArray();
+            }
         }
     }
 }

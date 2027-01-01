@@ -69,6 +69,7 @@ internal static class Tests
 
     private static void Twins()
     {
+        foreach (var shape in new[] { Shape.Cairo, Shape.Kagome })
         for (int size = 0; size < Grid.SizeCount; size++)
         {
             int runs = size < 2 ? 20 : 6, crossings = 0;
@@ -77,7 +78,7 @@ internal static class Tests
             for (int seed = 0; seed < runs; seed++)
             {
                 var t = Stopwatch.StartNew();
-                var p = Puzzle.Generate(Shape.Cairo, size, seed * 977 + 5, true);
+                var p = Puzzle.Generate(shape, size, seed * 977 + 5, true);
                 worst = Math.Max(worst, t.Elapsed.TotalMilliseconds);
                 var g = p.Grid;
                 Check(TwinSolver.Solve(g, p.Clues, p.Clues2, out var color) && color.SequenceEqual(p.Color), "Zwillinge: lösbar und gleich");
@@ -90,8 +91,8 @@ internal static class Tests
                 int crossed = Puzzle.Crossings(g, p.Color.Select(c => c == 1).ToArray(), p.Color.Select(c => c == 2).ToArray());
                 Check(crossed >= 2 && crossed % 2 == 0, $"Zwillinge: kreuzen sich ({crossed})");
                 crossings += crossed;
-                Check(g.Faces.Count(f => !f.Edges.Any(e => p.Solution[e])) <= Puzzle.MaxZeros, "Zwillinge: wenige Nullen");
-                share += p.Clues.Count(c => c >= 0) / (double)p.Clues.Length;
+                Check(Enumerable.Range(0, g.Faces.Count).Count(f => g.Numbered(f) && !g.Faces[f].Edges.Any(e => p.Solution[e])) <= Puzzle.MaxZeros, "Zwillinge: wenige Nullen");
+                share += p.Clues.Count(c => c >= 0) / (double)Enumerable.Range(0, g.Faces.Count).Count(g.Numbered);
 
                 var board = new Board(p);
                 for (int e = 0; e < g.Edges.Count; e++)
@@ -104,14 +105,14 @@ internal static class Tests
                 Check(board.Undo().Length == p.Loop2.Length && !board.Solved && board.Redo() != null && board.Solved, "Zwillinge: Färben ist ein Schritt");
                 Console.Write($"  Zwillinge {size} #{seed} {t.Elapsed.TotalMilliseconds:0} ms    \r");
             }
-            Console.WriteLine($"Zwillinge {size}: Felder mit Zahlen {share / runs:P0}, Kreuzungen im Mittel {crossings / (double)runs:0.0}, "
+            Console.WriteLine($"Zwillinge {shape} {size}: Felder mit Zahlen {share / runs:P0}, Kreuzungen im Mittel {crossings / (double)runs:0.0}, "
                 + $"im Mittel {watch.Elapsed.TotalMilliseconds / runs:0} ms, Erzeugen höchstens {worst:0} ms");
         }
     }
 
     private static int Main(string[] args)
     {
-        // Ohne Angabe alles; "0".."3" prüft nur diese Feldformen (so laufen sie nebeneinander).
+        // Ohne Angabe alles; "0".."4" prüft nur diese Feldformen, "z" nur die Zwillinge (so laufen sie nebeneinander).
         foreach (Shape shape in ((Shape[])Enum.GetValues(typeof(Shape))).Where(s => args.Length == 0 || args.Contains(((int)s).ToString())))
             for (int size = 0; size < Grid.SizeCount; size++)
             {
@@ -119,7 +120,7 @@ internal static class Tests
                 // Eulerscher Polyedersatz: ebener, zusammenhängender Graph
                 Check(g.Vertices.Count - g.Edges.Count + g.Faces.Count == 1, $"Euler {shape} {size}");
                 int corners = shape == Shape.Triangle ? 3 : shape == Shape.Square ? 4 : shape == Shape.Cairo ? 5 : 6;
-                Check(g.Faces.All(f => f.Vertices.Length == corners), $"Eckenzahl {shape} {size}");
+                Check(g.Faces.All(f => f.Vertices.Length == corners || shape == Shape.Kagome && f.Vertices.Length == 3), $"Eckenzahl {shape} {size}");
 
                 var watch = Stopwatch.StartNew();
                 double worst = 0;
@@ -135,17 +136,19 @@ internal static class Tests
                     Check(p.Loop.Length == p.Solution.Count(b => b), "eine Schleife");
                     Check(p.Loop.Distinct().Count() == p.Loop.Length, "kreuzungsfrei");
                     // Null = Feld, das die Schlange gar nicht berührt (auch wenn seine Zahl verdeckt ist)
-                    int zeros = p.Grid.Faces.Count(f => !f.Edges.Any(e => p.Solution[e]));
+                    var untouched = Enumerable.Range(0, p.Grid.Faces.Count).Where(f => p.Grid.Numbered(f) && !p.Grid.Faces[f].Edges.Any(e => p.Solution[e])).ToList();
+                    Check(Enumerable.Range(0, p.Grid.Faces.Count).All(f => p.Grid.Numbered(f) || p.Clues[f] < 0), "Zahlen nur, wo sie hingehören");
+                    int zeros = untouched.Count;
                     mostZeros = Math.Max(mostZeros, zeros);
                     Check(zeros <= Puzzle.MaxZeros, $"höchstens {Puzzle.MaxZeros} Nullen: {shape} {size} #{seed} hat {zeros}");
-                    var zero = new HashSet<int>(Enumerable.Range(0, p.Grid.Faces.Count).Where(f => !p.Grid.Faces[f].Edges.Any(e => p.Solution[e])));
+                    var zero = new HashSet<int>(untouched);
                     int group = 0;
                     while (zero.Count > 0)
                     {
                         var part = new List<int> { zero.First() };
                         zero.Remove(part[0]);
                         for (int i = 0; i < part.Count; i++)
-                            foreach (int other in zero.Where(o => p.Grid.Faces[o].Edges.Intersect(p.Grid.Faces[part[i]].Edges).Any()).ToList())
+                            foreach (int other in zero.Where(o => p.Grid.Near[part[i]].Contains(o)).ToList())
                             {
                                 zero.Remove(other);
                                 part.Add(other);
@@ -205,7 +208,7 @@ internal static class Tests
         board.Toggle(Array.IndexOf(board.Puzzle.Solution, true));
         Check(Enumerable.Range(0, board.Puzzle.Grid.Faces.Count).Any(f => board.TooFew(f)) || board.Puzzle.Clues.Any(c => c < 0), "rot bei zu wenigen");
 
-        if (args.Length == 0 || args.Contains("4")) Twins();
+        if (args.Length == 0 || args.Contains("z")) Twins();
 
         Console.WriteLine(_failed == 0 ? "Alle Tests bestanden" : _failed + " Fehler");
         return _failed == 0 ? 0 : 1;

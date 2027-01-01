@@ -330,13 +330,24 @@ namespace SnakePuzzle.Play
             App.ChangeMode(1);
             Check(!App.Twin, "zurück zur einzelnen Schlange");
 
+            while (App.Shape != Shape.Kagome) App.ChangeShape(1);
+            App.ChangeMode(1);
+            Check(App.Twin && App.Shape == Shape.Kagome, "Zwillinge bleiben im Korbgeflecht");
+            App.StartGame();
+            yield return new WaitForSeconds(1f);
+            var woven = App.View.Board.Puzzle;
+            Check(Enumerable.Range(0, woven.Clues.Length).All(f => woven.Grid.Numbered(f) || woven.Clues[f] < 0), "Kagome: Zahlen nur in Sechsecken");
+            yield return Shot("21-kagome-zwillinge");
+            App.ToMenu();
+            App.ChangeMode(1);
+
             // Alle Formen und Größen samt Themen ansehen
             while (App.Shape != Shape.Triangle) App.ChangeShape(1);
             for (int size = 0; size < Grid.SizeCount; size++)
-                for (int shape = 0; shape < 4; shape++)
+                for (int shape = 0; shape < 5; shape++)
                 {
                     while (App.State != State.Menu) yield return null;
-                    for (int i = 0; i < 8 && (int)App.Shape != shape; i++) App.ChangeShape(1);
+                    for (int i = 0; i < 10 && (int)App.Shape != shape; i++) App.ChangeShape(1);
                     for (int i = 0; i < 8 && App.Size != size; i++) App.ChangeSize(1);
                     var covered = new List<string>();
                     for (int theme = 0; theme < Theme.All.Length; theme++)

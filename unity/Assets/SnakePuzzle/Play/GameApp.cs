@@ -125,15 +125,15 @@ namespace SnakePuzzle.Play
 
         private void NewPuzzle(int seed) => Build(Puzzle.Generate(Shape, Size, seed, Twin));
 
-        /// <summary>Wunsch aus dem Menü; gespielt werden die Zwillinge nur auf Fünfecken.</summary>
+        /// <summary>Wunsch aus dem Menü; gespielt werden die Zwillinge nur auf Fünfecken und im Korbgeflecht.</summary>
         public bool Twins;
-        public bool Twin => Twins && Shape == Shape.Cairo;
+        public bool Twin => Twins && Grid.Twins(Shape);
 
         public void ChangeMode(int step)
         {
             Twins = !Twin;
-            // Kreuzen können sich die Schlangen nur an Ecken mit vier Wänden: dafür gibt es die Fünfecke.
-            if (Twins && Shape != Shape.Cairo)
+            // Kreuzen können sich die Schlangen nur an Ecken mit vier Wänden: sonst geht es zu den Fünfecken.
+            if (Twins && !Grid.Twins(Shape))
             {
                 Shape = Shape.Cairo;
                 if (!TestRun) PlayerPrefs.SetInt("feld", (int)Shape);

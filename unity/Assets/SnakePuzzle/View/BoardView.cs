@@ -70,7 +70,9 @@ namespace SnakePuzzle.View
             var floor = new MeshBuilder { Grain = theme.Ground };
             var discs = new MeshBuilder { Grain = Grain.Plain };
             var random = new System.Random(puzzle.Seed);
-            float room = grid.Shape == Shape.Triangle ? 0.74f : grid.Shape == Shape.Cairo ? 0.92f : 1f;
+            // Die Sechsecke im Korbgeflecht sind doppelt so breit wie die Waben.
+            bool wide = grid.Shape == Shape.Kagome;
+            float room = wide ? 1.5f : grid.Shape == Shape.Triangle ? 0.74f : grid.Shape == Shape.Cairo ? 0.92f : 1f;
             _numbers = new TextMesh[grid.Faces.Count, 2];
             _red = new bool[grid.Faces.Count, 2];
             _warnings = new Transform[grid.Faces.Count, 2];
@@ -95,7 +97,7 @@ namespace SnakePuzzle.View
                 {
                     int clue = (k == 0 ? puzzle.Clues : puzzle.Clues2)[f];
                     var at = puzzle.Twin ? new Vector3((k == 0 ? -0.13f : 0.13f) * Scale * room, 0, 0) : Vector3.zero;
-                    float height = (puzzle.Twin ? 0.33f : 0.4f) * Scale * Mathf.Min(1f, room * 1.08f);
+                    float height = (puzzle.Twin ? 0.33f : 0.4f) * Scale * (wide ? 1.4f : Mathf.Min(1f, room * 1.08f));
                     _numbers[f, k] = Art.Label(holder, clue.ToString(), height, puzzle.Twin ? SnakeColors[k + 1] : theme.Number, at);
                     _numbers[f, k].transform.localRotation = Quaternion.Euler(90, 0, 0);
                     if (!puzzle.Twin) continue;

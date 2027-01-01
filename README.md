@@ -17,14 +17,15 @@ other walls out.
 - **A quiet hint.** If a mistake stays on the board for two minutes, a snake starts to hiss softly every 30 seconds.
 - **Tear out the rest.** Point at a wall with the wand, hold the trigger, pull and let go. Changed your mind? Rest on the
   foundation stones, then tap to put it back, or undo as far as you like.
-- **Or take on the twins.** On the pentagon boards, two snakes that share no wall cross each other. Each cell has two
+- **Or take on the twins.** On the pentagon and Kagome boards, two snakes that share no wall cross each other. Each cell has two
   numbers, and you push the stick forward to paint runs of walls in the two snake colours.
 - **Play together.** A second pair of glasses with its wand can join at any time. Both work on the same board; you see
   the other pointer only faintly.
 - **Get help when you want it.** A number turns red when too few walls are left around it, the stick lights up a whole
   run of walls, and X shows the solution.
 
-Four board types (triangles, squares, pentagons, hexagons) in four sizes, four themes. Every puzzle is generated on the
+Five board types (triangles, squares, pentagons, hexagons, and Kagome, a weave of hexagons and triangles where only the
+hexagons carry numbers) in four sizes, four themes. Every puzzle is generated on the
 spot, has exactly one solution and can be solved without guessing. Languages: English, German.
 
 ## Screenshots
