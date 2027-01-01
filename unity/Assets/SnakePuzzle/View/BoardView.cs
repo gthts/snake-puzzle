@@ -64,15 +64,18 @@ namespace SnakePuzzle.View
             var puzzle = board.Puzzle;
             var grid = puzzle.Grid;
             Root = Art.Node("Brett", parent);
-            Scale = Mathf.Min(12f / grid.Width, 10.6f / grid.Height, 2.3f);
-            K = Mathf.Clamp(Scale / 1.6f, 0.8f, 1.15f);
+            // Die kleinen Drachenbretter dürfen stärker vergrößert werden, sonst bleibt die halbe Fläche leer.
+            Scale = Mathf.Min(12f / grid.Width, 10.6f / grid.Height, grid.Shape == Shape.Kite ? 4.5f : 2.3f);
+            // Die Drachen haben kurze Wände: schlanke Ausführung
+            K = grid.Shape == Shape.Kite ? 0.8f : Mathf.Clamp(Scale / 1.6f, 0.8f, 1.15f);
 
             var floor = new MeshBuilder { Grain = theme.Ground };
             var discs = new MeshBuilder { Grain = Grain.Plain };
             var random = new System.Random(puzzle.Seed);
             // Die Sechsecke im Korbgeflecht sind doppelt so breit wie die Waben.
             bool wide = grid.Shape == Shape.Kagome;
-            float room = wide ? 1.5f : grid.Shape == Shape.Triangle ? 0.74f : grid.Shape == Shape.Cairo ? 0.92f : 1f;
+            // Drachen: auf dem riesigen Feld so geräumig wie dort die Fünfecke, auf kleineren Zahlen bis 1,4-mal so groß.
+            float room = grid.Shape == Shape.Kite ? 1.08f * Mathf.Clamp(Scale / 2.18f, 1f, 1.4f) / Scale : wide ? 1.5f : grid.Shape == Shape.Triangle ? 0.74f : grid.Shape == Shape.Cairo ? 0.92f : 1f;
             _numbers = new TextMesh[grid.Faces.Count, 2];
             _red = new bool[grid.Faces.Count, 2];
             _warnings = new Transform[grid.Faces.Count, 2];
@@ -93,15 +96,17 @@ namespace SnakePuzzle.View
                 if (first < 0 && second < 0) continue;
                 // Ein Dreieck mit nur einer Farbe: eine kleine Zahl in der Mitte.
                 bool single = puzzle.Twin && (first < 0 || second < 0);
+                // Stupsquadrate: die Dreiecke sind kleiner als die Quadrate.
+                float own = grid.Shape == Shape.Snub && face.Vertices.Length == 3 ? 0.74f : room;
                 // Die Zahl bekommt eine helle Scheibe, damit sie sich auf jedem Untergrund liest.
-                discs.Ring(new Vector3(center.x, 0.035f, center.y), 0, (single ? 0.23f : puzzle.Twin ? 0.29f : 0.24f) * Scale * (single ? 1f : room), theme.Disc, theme.Disc, 24);
+                discs.Ring(new Vector3(center.x, 0.035f, center.y), 0, (single ? 0.23f : puzzle.Twin ? 0.29f : 0.24f) * Scale * (single ? 1f : own), theme.Disc, theme.Disc, 24);
                 var holder = _holders[f] = Art.Node("Zahl", Root, new Vector3(center.x, 0.06f, center.y));
                 for (int k = 0; k < (puzzle.Twin ? 2 : 1); k++)
                 {
                     int clue = k == 0 ? first : second;
                     if (clue < 0) continue;
-                    var at = puzzle.Twin && !single ? new Vector3((k == 0 ? -0.13f : 0.13f) * Scale * room, 0, 0) : Vector3.zero;
-                    float height = single ? 0.44f * Scale : (puzzle.Twin ? 0.33f : 0.4f) * Scale * (wide ? 1.4f : Mathf.Min(1f, room * 1.08f));
+                    var at = puzzle.Twin && !single ? new Vector3((k == 0 ? -0.13f : 0.13f) * Scale * own, 0, 0) : Vector3.zero;
+                    float height = single ? 0.44f * Scale : (puzzle.Twin ? 0.33f : 0.4f) * Scale * (wide ? 1.4f : Mathf.Min(1f, own * 1.08f));
                     _numbers[f, k] = Art.Label(holder, clue.ToString(), height, puzzle.Twin ? SnakeColors[k + 1] : theme.Number, at);
                     _numbers[f, k].transform.localRotation = Quaternion.Euler(90, 0, 0);
                     if (!puzzle.Twin) continue;
@@ -224,7 +229,7 @@ namespace SnakePuzzle.View
             var p = Root.InverseTransformPoint(world);
             p.y = 0;
             int best = -1;
-            float bestDistance = 0.36f * Scale;
+            float bestDistance = Mathf.Min(0.36f * Scale, 0.85f);
             for (int e = 0; e < _walls.Length; e++)
             {
                 var edge = Board.Puzzle.Grid.Edges[e];

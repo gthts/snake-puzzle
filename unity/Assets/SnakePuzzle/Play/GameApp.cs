@@ -125,7 +125,7 @@ namespace SnakePuzzle.Play
 
         private void NewPuzzle(int seed) => Build(Puzzle.Generate(Shape, Size, seed, Twin));
 
-        /// <summary>Wunsch aus dem Menü; gespielt werden die Zwillinge nur auf Fünfecken und im Korbgeflecht.</summary>
+        /// <summary>Wunsch aus dem Menü; gespielt werden die Zwillinge nur auf Fünfecken, Drachen und im Korbgeflecht.</summary>
         public bool Twins;
         public bool Twin => Twins && Grid.Twins(Shape);
 

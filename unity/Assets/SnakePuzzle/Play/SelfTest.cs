@@ -330,6 +330,23 @@ namespace SnakePuzzle.Play
             App.ChangeMode(1);
             Check(!App.Twin, "zurück zur einzelnen Schlange");
 
+            while (App.Shape != Shape.Snub) App.ChangeShape(1);
+            App.ChangeMode(1);
+            Check(App.Twin && App.Shape == Shape.Cairo, "Stupsquadrate ohne Zwillinge: die Wahl wechselt zu den Fünfecken");
+            App.ChangeMode(1);
+            while (App.Shape != Shape.Kite) App.ChangeShape(1);
+            App.ChangeMode(1);
+            Check(App.Twin && App.Shape == Shape.Kite, "Zwillinge auf Kites");
+            App.ChangeSize(1);
+            App.ChangeSize(1);
+            App.StartGame();
+            yield return new WaitForSeconds(1f);
+            yield return Shot("23-kites-riesig-zwillinge");
+            App.ToMenu();
+            App.ChangeSize(1);
+            App.ChangeSize(1);
+            App.ChangeMode(1);
+
             while (App.Shape != Shape.Kagome) App.ChangeShape(1);
             App.ChangeMode(1);
             Check(App.Twin && App.Shape == Shape.Kagome, "Zwillinge bleiben im Korbgeflecht");
@@ -354,10 +371,10 @@ namespace SnakePuzzle.Play
             // Alle Formen und Größen samt Themen ansehen
             while (App.Shape != Shape.Triangle) App.ChangeShape(1);
             for (int size = 0; size < Grid.SizeCount; size++)
-                for (int shape = 0; shape < 5; shape++)
+                for (int shape = 0; shape < 7; shape++)
                 {
                     while (App.State != State.Menu) yield return null;
-                    for (int i = 0; i < 10 && (int)App.Shape != shape; i++) App.ChangeShape(1);
+                    for (int i = 0; i < 14 && (int)App.Shape != shape; i++) App.ChangeShape(1);
                     for (int i = 0; i < 8 && App.Size != size; i++) App.ChangeSize(1);
                     var covered = new List<string>();
                     for (int theme = 0; theme < Theme.All.Length; theme++)

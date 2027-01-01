@@ -3,8 +3,9 @@ using System.Collections.Generic;
 
 namespace SnakePuzzle.Sim
 {
-    /// <summary>Feldformen, nach Eckenzahl geordnet; das Korbgeflecht (Sechs- und Dreiecke) hängt hinten an.</summary>
-    public enum Shape { Triangle, Square, Cairo, Honeycomb, Kagome }
+    /// <summary>Feldformen, nach Eckenzahl geordnet; später Dazugekommenes (Korbgeflecht, Drachen,
+    /// Stupsquadrate) hängt hinten an.</summary>
+    public enum Shape { Triangle, Square, Cairo, Honeycomb, Kagome, Kite, Snub }
 
     public struct P
     {
@@ -41,7 +42,7 @@ namespace SnakePuzzle.Sim
         /// <summary>Kann dieses Feld eine Zahl tragen? Im Korbgeflecht nur die Sechsecke.</summary>
         public bool Numbered(int face) => Shape != Shape.Kagome || Faces[face].Edges.Length == 6;
         /// <summary>Nur hier gibt es überall oder oft Ecken mit vier Wänden, wo sich Zwillinge kreuzen.</summary>
-        public static bool Twins(Shape shape) => shape == Shape.Cairo || shape == Shape.Kagome;
+        public static bool Twins(Shape shape) => shape == Shape.Cairo || shape == Shape.Kagome || shape == Shape.Kite;
 
         private readonly Dictionary<(int, int), int> _vertexAt = new Dictionary<(int, int), int>();
         private readonly Dictionary<(int, int), int> _edgeAt = new Dictionary<(int, int), int>();
@@ -65,6 +66,16 @@ namespace SnakePuzzle.Sim
             {
                 int[] n = { 3, 4, 5, 6 };
                 g.Kagome(n[size], n[size]);
+            }
+            else if (shape == Shape.Kite)
+            {
+                int[] n = { 2, 3, 4, 5 };
+                g.Kites(n[size], n[size]);
+            }
+            else if (shape == Shape.Snub)
+            {
+                int[] n = { 5, 6, 7, 9 };
+                g.Snub(n[size]);
             }
             else if (shape == Shape.Honeycomb)
             {
@@ -190,6 +201,70 @@ namespace SnakePuzzle.Sim
                     if (at.TryGetValue(b, out var pb) && at.TryGetValue(c, out var pc))
                         AddFace(new List<P> { Mid(kv.Value, pb), Mid(pb, pc), Mid(pc, kv.Value) });
             }
+        }
+
+        /// <summary>Jede Wabe in sechs Drachen: Mitte, Seitenmitte, Ecke, Seitenmitte.</summary>
+        private void Kites(int columns, int rows)
+        {
+            float r = 1f / (float)Math.Sqrt(3);
+            for (int row = 0; row < rows; row++)
+                for (int col = 0; col < columns; col++)
+                {
+                    float x = col + (row % 2) * 0.5f, y = row * 1.5f * r;
+                    P Corner(int i) { double a = Math.PI / 180 * (60 * i + 30); return new P(x + r * (float)Math.Cos(a), y + r * (float)Math.Sin(a)); }
+                    P Mid(int i) { P a = Corner(i), b = Corner(i + 1); return new P((a.X + b.X) / 2, (a.Y + b.Y) / 2); }
+                    for (int i = 0; i < 6; i++)
+                    {
+                        var corner = Corner(i);
+                        AddFace(new List<P> { new P(x, y), Mid(i + 5), corner, Mid(i) });
+                        // Mitte des Inkreises statt Mittel der Ecken: dort steht die Zahl am freiesten
+                        const float at = 0.634f;
+                        Faces[Faces.Count - 1].Center = new P(x + (corner.X - x) * at, y + (corner.Y - y) * at);
+                    }
+                }
+        }
+
+        /// <summary>
+        /// Stupsquadrate: Quadrate im Schachbrett, abwechselnd um 15° nach links und rechts gedreht; die rautenförmigen
+        /// Lücken füllen je zwei gleichseitige Dreiecke.
+        /// </summary>
+        private void Snub(int n)
+        {
+            double s = (Math.Sqrt(3) + 1) / (2 * Math.Sqrt(2));
+            var squares = new Dictionary<(int, int), P[]>();
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < n; j++)
+                {
+                    if (((i + j) & 1) != 0) continue;
+                    var q = new P[4];
+                    for (int k = 0; k < 4; k++)
+                    {
+                        double a = (45 + (i % 2 == 0 ? 15 : -15) + 90 * k) * Math.PI / 180;
+                        q[k] = new P((float)(i * s + Math.Cos(a) / Math.Sqrt(2)), (float)(j * s + Math.Sin(a) / Math.Sqrt(2)));
+                    }
+                    squares[(i, j)] = q;
+                    AddFace(new List<P>(q));
+                }
+            double D(P a, P b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < n; j++)
+                {
+                    if (((i + j) & 1) == 0) continue;
+                    var c = new P((float)(i * s), (float)(j * s));
+                    // Ecken der Lücke: zwei nahe (kurze Diagonale) und bis zu zwei ferne
+                    var near = new List<P>();
+                    var far = new List<P>();
+                    foreach (var key in new[] { (i + 1, j), (i, j + 1), (i - 1, j), (i, j - 1) })
+                        if (squares.TryGetValue(key, out var q))
+                            foreach (var v in q)
+                            {
+                                double d = D(v, c);
+                                var list = d < 0.6 ? near : d < 0.9 ? far : null;
+                                if (list != null && !list.Exists(w => D(v, w) < 0.01)) list.Add(v);
+                            }
+                    if (near.Count == 2)
+                        foreach (var f in far) AddFace(new List<P> { near[0], near[1], f });
+                }
         }
 
         private int Vertex(P p)

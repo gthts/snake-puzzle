@@ -78,7 +78,7 @@ internal static class Tests
 
     private static void Twins()
     {
-        foreach (var shape in new[] { Shape.Cairo, Shape.Kagome })
+        foreach (var shape in new[] { Shape.Cairo, Shape.Kagome, Shape.Kite })
         for (int size = 0; size < Grid.SizeCount; size++)
         {
             int runs = size < 2 ? 20 : 6, crossings = 0, triangles = 0;
@@ -133,15 +133,15 @@ internal static class Tests
 
     private static int Main(string[] args)
     {
-        // Ohne Angabe alles; "0".."4" prüft nur diese Feldformen, "z" nur die Zwillinge (so laufen sie nebeneinander).
+        // Ohne Angabe alles; "0".."6" prüft nur diese Feldformen, "z" nur die Zwillinge (so laufen sie nebeneinander).
         foreach (Shape shape in ((Shape[])Enum.GetValues(typeof(Shape))).Where(s => args.Length == 0 || args.Contains(((int)s).ToString())))
             for (int size = 0; size < Grid.SizeCount; size++)
             {
                 var g = Grid.Create(shape, size);
                 // Eulerscher Polyedersatz: ebener, zusammenhängender Graph
                 Check(g.Vertices.Count - g.Edges.Count + g.Faces.Count == 1, $"Euler {shape} {size}");
-                int corners = shape == Shape.Triangle ? 3 : shape == Shape.Square ? 4 : shape == Shape.Cairo ? 5 : 6;
-                Check(g.Faces.All(f => f.Vertices.Length == corners || shape == Shape.Kagome && f.Vertices.Length == 3), $"Eckenzahl {shape} {size}");
+                int corners = shape == Shape.Triangle ? 3 : shape == Shape.Square || shape == Shape.Kite || shape == Shape.Snub ? 4 : shape == Shape.Cairo ? 5 : 6;
+                Check(g.Faces.All(f => f.Vertices.Length == corners || (shape == Shape.Kagome || shape == Shape.Snub) && f.Vertices.Length == 3), $"Eckenzahl {shape} {size}");
 
                 var watch = Stopwatch.StartNew();
                 double worst = 0;
