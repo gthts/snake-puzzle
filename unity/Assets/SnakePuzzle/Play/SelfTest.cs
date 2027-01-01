@@ -339,6 +339,16 @@ namespace SnakePuzzle.Play
             Check(Enumerable.Range(0, woven.Clues.Length).All(f => woven.Grid.Numbered(f) || woven.Clues[f] < 0), "Kagome: Zahlen nur in Sechsecken");
             yield return Shot("21-kagome-zwillinge");
             App.ToMenu();
+            App.ChangeSize(1);
+            App.ChangeSize(1);
+            App.StartGame();
+            yield return new WaitForSeconds(1f);
+            var large = App.View.Board.Puzzle;
+            Check(Enumerable.Range(0, large.Clues.Length).Any(f => !large.Grid.Numbered(f) && (large.Clues[f] >= 0) != (large.Clues2[f] >= 0)), "Kagome riesig: einfarbige Dreieckszahlen");
+            yield return Shot("22-kagome-riesig-zwillinge");
+            App.ToMenu();
+            App.ChangeSize(1);
+            App.ChangeSize(1);
             App.ChangeMode(1);
 
             // Alle Formen und Größen samt Themen ansehen

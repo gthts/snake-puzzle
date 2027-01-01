@@ -81,7 +81,7 @@ internal static class Tests
         foreach (var shape in new[] { Shape.Cairo, Shape.Kagome })
         for (int size = 0; size < Grid.SizeCount; size++)
         {
-            int runs = size < 2 ? 20 : 6, crossings = 0;
+            int runs = size < 2 ? 20 : 6, crossings = 0, triangles = 0;
             double worst = 0, share = 0;
             var watch = Stopwatch.StartNew();
             for (int seed = 0; seed < runs; seed++)
@@ -102,6 +102,17 @@ internal static class Tests
                 crossings += crossed;
                 Check(Enumerable.Range(0, g.Faces.Count).Count(f => g.Numbered(f) && !g.Faces[f].Edges.Any(e => p.Solution[e])) <= Puzzle.MaxZeros, "Zwillinge: wenige Nullen");
                 share += HexShare(p, size);
+                // Dreieckszahlen: nur bei Kagome „Riesig“, nur in einfarbiger Umgebung, eine Farbe, richtig gezählt
+                var hinted = Enumerable.Range(0, g.Faces.Count).Where(f => !g.Numbered(f) && (p.Clues[f] >= 0 || p.Clues2[f] >= 0)).ToList();
+                int eligible = Enumerable.Range(0, g.Faces.Count).Count(f => Puzzle.OnlyColor(g, p.Clues, p.Clues2, f) > 0);
+                Check(hinted.Count == (shape == Shape.Kagome && size == 3 ? (int)Math.Round(eligible * Puzzle.TriangleShare, MidpointRounding.AwayFromZero) : 0), "Zwillinge: Anzahl Dreieckszahlen");
+                foreach (int f in hinted)
+                {
+                    int snake = Puzzle.OnlyColor(g, p.Clues, p.Clues2, f);
+                    Check(snake > 0 && (snake == 1 ? p.Clues2 : p.Clues)[f] < 0
+                        && (snake == 1 ? p.Clues : p.Clues2)[f] == g.Faces[f].Edges.Count(e => p.Color[e] == snake), "Zwillinge: Dreieckszahl stimmt");
+                }
+                triangles += hinted.Count;
 
                 var board = new Board(p);
                 for (int e = 0; e < g.Edges.Count; e++)
@@ -115,6 +126,7 @@ internal static class Tests
                 Console.Write($"  Zwillinge {size} #{seed} {t.Elapsed.TotalMilliseconds:0} ms    \r");
             }
             Console.WriteLine($"Zwillinge {shape} {size}: Felder mit Zahlen {share / runs:P0}, Kreuzungen im Mittel {crossings / (double)runs:0.0}, "
+                + $"Dreieckszahlen im Mittel {triangles / (double)runs:0.0}, "
                 + $"im Mittel {watch.Elapsed.TotalMilliseconds / runs:0} ms, Erzeugen höchstens {worst:0} ms");
         }
     }

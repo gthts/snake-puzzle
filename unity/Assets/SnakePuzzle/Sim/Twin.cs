@@ -61,6 +61,8 @@ namespace SnakePuzzle.Sim
                         else if (color[e] == 2) second[f]++;
                 }
 
+                if (grid.Shape == Shape.Kagome && size == 3) TriangleHints(grid, color, first, second, random);
+
                 var solution = new bool[color.Length];
                 var one = new bool[color.Length];
                 var two = new bool[color.Length];
@@ -77,6 +79,44 @@ namespace SnakePuzzle.Sim
                 };
             }
             throw new InvalidOperationException("Kein Zwillingsrätsel gefunden");
+        }
+
+        /// <summary>Anteil der einfarbigen Dreiecke, die auf „Riesig“ eine Zahl bekommen.</summary>
+        public const double TriangleShare = 0.3;
+
+        /// <summary>
+        /// Welche Schlange an diesem Dreieck allein vorbeikommen kann (1 oder 2), oder 0: Alle drei Sechsecke an
+        /// seinen Wänden zeigen Zahlen, und die andere Farbe steht bei allen auf null.
+        /// </summary>
+        public static int OnlyColor(Grid g, int[] first, int[] second, int f)
+        {
+            if (g.Numbered(f)) return 0;
+            int one = 0, two = 0;
+            foreach (int e in g.Faces[f].Edges)
+            {
+                var edge = g.Edges[e];
+                int hex = edge.Left == f ? edge.Right : edge.Left;
+                if (hex < 0 || first[hex] < 0) return 0;
+                one += first[hex];
+                two += second[hex];
+            }
+            return two == 0 && one > 0 ? 1 : one == 0 && two > 0 ? 2 : 0;
+        }
+
+        /// <summary>Solche Dreiecke tragen nur eine Zahl, in ihrer Farbe: für zwei ist kein Platz.</summary>
+        private static void TriangleHints(Grid g, int[] color, int[] first, int[] second, Random random)
+        {
+            var free = new List<int>();
+            for (int f = 0; f < g.Faces.Count; f++)
+                if (OnlyColor(g, first, second, f) > 0) free.Add(f);
+            for (int n = (int)Math.Round(free.Count * TriangleShare, MidpointRounding.AwayFromZero); n > 0; n--)
+            {
+                int i = random.Next(free.Count), f = free[i], snake = OnlyColor(g, first, second, f), count = 0;
+                free.RemoveAt(i);
+                foreach (int e in g.Faces[f].Edges)
+                    if (color[e] == snake) count++;
+                (snake == 1 ? first : second)[f] = count;
+            }
         }
 
         /// <summary>

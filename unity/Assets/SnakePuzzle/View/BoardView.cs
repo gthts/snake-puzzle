@@ -89,19 +89,24 @@ namespace SnakePuzzle.View
                     points[i] = new Vector2(p.X, p.Y) * Scale;
                 }
                 floor.Polygon(points, 0.02f, Color.Lerp(theme.CellA, theme.CellB, (float)random.NextDouble()));
-                if (puzzle.Clues[f] < 0) continue;
+                int first = puzzle.Clues[f], second = puzzle.Twin ? puzzle.Clues2[f] : -1;
+                if (first < 0 && second < 0) continue;
+                // Ein Dreieck mit nur einer Farbe: eine kleine Zahl in der Mitte.
+                bool single = puzzle.Twin && (first < 0 || second < 0);
                 // Die Zahl bekommt eine helle Scheibe, damit sie sich auf jedem Untergrund liest.
-                discs.Ring(new Vector3(center.x, 0.035f, center.y), 0, (puzzle.Twin ? 0.29f : 0.24f) * Scale * room, theme.Disc, theme.Disc, 24);
+                discs.Ring(new Vector3(center.x, 0.035f, center.y), 0, (single ? 0.23f : puzzle.Twin ? 0.29f : 0.24f) * Scale * (single ? 1f : room), theme.Disc, theme.Disc, 24);
                 var holder = _holders[f] = Art.Node("Zahl", Root, new Vector3(center.x, 0.06f, center.y));
                 for (int k = 0; k < (puzzle.Twin ? 2 : 1); k++)
                 {
-                    int clue = (k == 0 ? puzzle.Clues : puzzle.Clues2)[f];
-                    var at = puzzle.Twin ? new Vector3((k == 0 ? -0.13f : 0.13f) * Scale * room, 0, 0) : Vector3.zero;
-                    float height = (puzzle.Twin ? 0.33f : 0.4f) * Scale * (wide ? 1.4f : Mathf.Min(1f, room * 1.08f));
+                    int clue = k == 0 ? first : second;
+                    if (clue < 0) continue;
+                    var at = puzzle.Twin && !single ? new Vector3((k == 0 ? -0.13f : 0.13f) * Scale * room, 0, 0) : Vector3.zero;
+                    float height = single ? 0.44f * Scale : (puzzle.Twin ? 0.33f : 0.4f) * Scale * (wide ? 1.4f : Mathf.Min(1f, room * 1.08f));
                     _numbers[f, k] = Art.Label(holder, clue.ToString(), height, puzzle.Twin ? SnakeColors[k + 1] : theme.Number, at);
                     _numbers[f, k].transform.localRotation = Quaternion.Euler(90, 0, 0);
                     if (!puzzle.Twin) continue;
                     _warnings[f, k] = Art.Part("Warnung", holder, dot, at + Vector3.down * 0.012f);
+                    if (single) _warnings[f, k].localScale = Vector3.one * (1f / room);
                     _warnings[f, k].gameObject.SetActive(false);
                 }
             }

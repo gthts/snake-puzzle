@@ -132,8 +132,11 @@ namespace SnakePuzzle.Sim
         private void Face(int f)
         {
             int a = _clues[0][f], b = _clues[1][f];
-            if (a < 0) return;
+            if (a < 0 && b < 0) return;
             var edges = _g.Faces[f].Edges;
+            // Dreiecke im Korbgeflecht nennen nur eine Farbe
+            if (a < 0) { Count(edges, Second, b); return; }
+            if (b < 0) { Count(edges, First, a); return; }
             Count(edges, First, a);
             Count(edges, Second, b);
             // zusammen: so viele Wände sind belegt
