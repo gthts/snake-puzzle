@@ -229,6 +229,14 @@ namespace SnakePuzzle.Play
             yield return null;
             Check(!board.Wrong && App.WrongFor == 0, "Fehler behoben: Ruhe");
 
+            // Einzelschlange: Stick nach vorn merkt einen Wandzug in einer Farbe vor
+            yield return Forward(spare[0]);
+            Check(board.Color[spare[0]] == 1 && board.Wrong, "Einzelschlange: Stick vor färbt; falsche Wand gilt als Fehler");
+            yield return Forward(spare[0]);
+            Check(board.Color[spare[0]] == 0 && !board.Wrong, "noch einmal: wieder ungefärbt, nur eine Farbe");
+            yield return Tap(Buttons.One);
+            yield return Tap(Buttons.One);
+
             foreach (int e in spare.Take(12)) yield return Pluck(e, 1.6f);
             // Orientierungshilfe: die Wand mit dem längsten Zug
             int longest = Enumerable.Range(0, solution.Length).OrderByDescending(e => board.Path(e).Count).First();

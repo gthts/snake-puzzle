@@ -7,7 +7,7 @@ namespace SnakePuzzle.Sim
     {
         public readonly Puzzle Puzzle;
         public readonly bool[] Removed;
-        /// <summary>Färbung der Wände bei den Zwillingen: 0 ungefärbt, 1 oder 2.</summary>
+        /// <summary>Färbung der Wände: 0 ungefärbt, 1 oder (nur bei den Zwillingen) 2.</summary>
         public readonly int[] Color;
         // Ein Schritt merkt sich den vorigen Zustand aller Wände, die er ändert.
         private readonly Stack<(int edge, bool removed, int color)[]> _undo = new Stack<(int, bool, int)[]>(),
@@ -129,7 +129,8 @@ namespace SnakePuzzle.Sim
             get
             {
                 for (int e = 0; e < Removed.Length; e++)
-                    if (Removed[e] ? Puzzle.Solution[e] : Puzzle.Twin && Color[e] != 0 && Color[e] != Puzzle.Color[e]) return true;
+                    if (Removed[e] ? Puzzle.Solution[e]
+                        : Color[e] != 0 && (Puzzle.Twin ? Color[e] != Puzzle.Color[e] : !Puzzle.Solution[e])) return true;
                 return false;
             }
         }

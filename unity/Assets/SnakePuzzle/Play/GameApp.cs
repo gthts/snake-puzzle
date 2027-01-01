@@ -476,9 +476,9 @@ namespace SnakePuzzle.Play
 
             // Stick beim Zeigen: Orientierungshilfe (in den Menüs blättert der Stick)
             bool trace = p.Wall < 0 && p.Stick.magnitude > 0.35f;
-            // Zwillinge: Stick nach vorn färbt den Wandzug weiter: ungefärbt, blau, pink
+            // Stick nach vorn färbt den Wandzug weiter: ungefärbt, blau, bei den Zwillingen noch pink
             bool forward = trace && p.Stick.y > 0.6f && p.Stick.y > Mathf.Abs(p.Stick.x);
-            if (forward && !p.Forward && wall >= 0 && View.Board.Puzzle.Twin && !View.Board.Removed[wall]) Paint(wall);
+            if (forward && !p.Forward && wall >= 0 && !View.Board.Removed[wall]) Paint(wall);
             if (forward) p.Forward = true;
             if (State == State.Winning) return; // eben gelöst
 
@@ -554,7 +554,8 @@ namespace SnakePuzzle.Play
         private void Paint(int wall)
         {
             var path = View.Board.Path(wall);
-            View.Board.Paint(path, (View.Board.Color[wall] + 1) % 3);
+            // Die Einzelschlange hat nur eine Farbe, als Merkhilfe.
+            View.Board.Paint(path, (View.Board.Color[wall] + 1) % (View.Board.Puzzle.Twin ? 3 : 2));
             LetGo(path);
             foreach (int e in path) View.Changed(e, Vector3.zero);
             Sound.Play("ui_ok", 0.7f);

@@ -136,7 +136,7 @@ namespace SnakePuzzle.View
                 var key = (Mathf.RoundToInt(length * 100), random.Next(3));
                 if (!meshes.TryGetValue(key, out var mesh)) meshes[key] = mesh = theme.Wall3D(length, K, key.Item2);
                 if (!bases.TryGetValue(key.Item1, out var foundation)) bases[key.Item1] = foundation = Foundation(length, K);
-                for (int c = 1; puzzle.Twin && c <= 2; c++)
+                for (int c = 1; c <= (puzzle.Twin ? 2 : 1); c++)
                 {
                     if (!paint.TryGetValue((key.Item1, c), out var painted)) paint[(key.Item1, c)] = painted = Painted(length, K, SnakeColors[c]);
                     _painted[e, c] = painted;

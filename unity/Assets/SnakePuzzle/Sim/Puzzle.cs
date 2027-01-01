@@ -72,16 +72,18 @@ namespace SnakePuzzle.Sim
         }
 
         /// <summary>
-        /// Im großen Korbgeflecht ist der Verkehr um die Dreiecke sonst kaum zu erraten: Ab „Groß“ bekommt von den
-        /// leer gebliebenen Sechsecken die Hälfte doch eine Zahl, bei „Riesig“ drei Viertel. Eindeutig bleibt es.
+        /// Große Bretter, die sonst zu schwer sind, bekommen einen Teil der leer gebliebenen Zahlen zurück (bei „Groß“
+        /// und „Riesig“): im Korbgeflecht die Hälfte und drei Viertel, bei den Drachen 20 und 30 %. Eindeutig bleibt es.
         /// </summary>
         private static IEnumerable<int> Hinted(Grid g, int size, int[] clues, Random random)
         {
-            if (g.Shape != Shape.Kagome || size < 2) yield break;
+            bool woven = g.Shape == Shape.Kagome;
+            if (!woven && g.Shape != Shape.Kite || size < 2) yield break;
+            double share = size == 2 ? woven ? 0.5 : 0.2 : woven ? 0.75 : 0.3;
             var free = new List<int>();
             for (int f = 0; f < g.Faces.Count; f++)
                 if (g.Numbered(f) && clues[f] < 0) free.Add(f);
-            for (int n = (int)Math.Round(free.Count * (size == 2 ? 0.5 : 0.75), MidpointRounding.AwayFromZero); n > 0; n--)
+            for (int n = (int)Math.Round(free.Count * share, MidpointRounding.AwayFromZero); n > 0; n--)
             {
                 int i = random.Next(free.Count);
                 yield return free[i];

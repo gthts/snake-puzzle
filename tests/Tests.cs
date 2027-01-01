@@ -72,6 +72,7 @@ internal static class Tests
     {
         var hexes = Enumerable.Range(0, p.Clues.Length).Where(p.Grid.Numbered).ToList();
         double share = hexes.Count(f => p.Clues[f] >= 0) / (double)hexes.Count;
+        if (p.Grid.Shape == Shape.Kite && size >= 2) Check(share >= (size == 2 ? 0.63 : 0.67), $"Kites {size}: Zusatzzahlen ({share:P0})");
         if (p.Grid.Shape == Shape.Kagome && size >= 2) Check(share >= (size == 2 ? 0.85 : 0.92), $"Kagome {size}: Zusatzzahlen ({share:P0})");
         return share;
     }

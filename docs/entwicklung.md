@@ -32,6 +32,9 @@ Eingesetzt wird nur, wenn der Zeiger vor dem Abziehen 0,2 s auf der Grundmauer r
 Zisch-Hinweis: Steht 2 min Spielzeit lang ein Fehler auf dem Brett (Schlangenwand fehlt oder falsche Farbe),
 zischt es, danach alle 30 s, bis alles stimmt (Klang „zischen" von voice-magic).
 
+Bei den Kites wird ab „Groß“ ein Teil der leeren Zellen doch beschriftet (20 %, bei „Riesig“ 30 %). Stick nach
+vorn färbt auch bei der Einzelschlange den Wandzug (eine Farbe, reine Merkhilfe).
+
 Nach dem Ausreißen ist das Wiedereinsetzen 0,3 s lang gesperrt, damit ein nachzuckender Abzug keine Nachbarwand
 zurückholt.
 

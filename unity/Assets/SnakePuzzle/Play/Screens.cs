@@ -88,7 +88,7 @@ namespace SnakePuzzle.Play
             // ---- Pult während des Spiels
             Pult = new Panel(Root, "Pult", new Vector2(10.4f, 1.55f), Back, Rim);
             Pult.Root.localRotation = Quaternion.Euler(50, 0, 0);
-            _hint = Pult.Text(L.T("pult.hilfe"), 0.31f, Cream, 0, 0.47f, 9.8f);
+            _hint = Pult.Text(L.T("pult.faerben"), 0.31f, Cream, 0, 0.47f, 9.8f);
             Pult.Add(L.T("pult.zurueck"), -3.75f, -0.2f, 2.3f, 0.78f, Blue, app.Undo);
             Pult.Add(L.T("pult.vor"), -1.25f, -0.2f, 2.3f, 0.78f, Blue, app.Redo);
             Pult.Add(L.T("pult.loesung"), 1.25f, -0.2f, 2.3f, 0.78f, Orange, app.ToggleSolution);
@@ -129,7 +129,7 @@ namespace SnakePuzzle.Play
         {
             _mode.text = L.T(twin ? "menue.zwillinge" : "menue.einzeln");
             Art.Fit(_mode, 3.9f);
-            _hint.text = L.T(twin ? "pult.zwillinge" : "pult.hilfe");
+            _hint.text = L.T("pult.faerben");
             Art.Fit(_hint, 9.8f);
             _shape.text = L.T("form." + shape);
             Art.Fit(_shape, 3.9f);
